@@ -19,6 +19,7 @@ export default defineConfig(({ mode }) => ({
         build: {
           outDir: 'public/widgets',
           emptyOutDir: false,
+          cssCodeSplit: true,
 
           lib: {
             entry: {

@@ -4,7 +4,8 @@
     {
       "name": "calculator",
       "description": "Calculadora de suma",
-      "entry": "/widgets/calculator.js"
+      "entry": "/widgets/calculator.js",
+      "styles": ["/widgets/calculator.css"]
     },
     {
       "name": "contact-form",
@@ -20,7 +21,8 @@
     {
       "name": "external-react-widget",
       "description": "Formulario de contacto desarrollado con React en un proyecto independiente",
-      "entry": "/widgets/external-react-widget.js"
+      "entry": "/widgets/external-react-widget.js",
+      "styles": ["/widgets/external-react-widget.css"]
     }
   ]
 }

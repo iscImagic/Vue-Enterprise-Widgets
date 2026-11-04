@@ -1,58 +1,105 @@
-import { createApp as e, h as t, ref as n } from 'vue'
-//#region src/widgets/calculator/index.ts
-var r = {
-  mount(r, i) {
-    let a = Number(i?.config?.initialValue ?? 0),
-      o = e({
-        setup() {
-          let e = n(a),
-            r = n(0),
-            i = n(null)
-          function o() {
-            i.value = e.value + r.value
-          }
-          return () =>
-            t('section', { class: 'calculator-widget' }, [
-              t('h2', 'Calculadora'),
-              t('label', { for: 'first-number' }, 'Primer número'),
-              t('input', {
-                id: 'first-number',
-                type: 'number',
-                value: e.value,
-                onInput: (t) => {
-                  e.value = Number(t.target.value)
-                },
-              }),
-              t('label', { for: 'second-number' }, 'Segundo número'),
-              t('input', {
-                id: 'second-number',
-                type: 'number',
-                value: r.value,
-                onInput: (e) => {
-                  r.value = Number(e.target.value)
-                },
-              }),
-              t(
-                'button',
-                {
-                  type: 'button',
-                  onClick: o,
-                },
-                'Sumar',
-              ),
-              i.value === null ? null : t('p', `Resultado: ${i.value}`),
-            ])
-        },
-      })
-    return (
-      o.mount(r),
-      {
-        unmount() {
-          o.unmount()
-        },
-      }
-    )
+import {
+  createApp as e,
+  createCommentVNode as t,
+  createElementBlock as n,
+  createElementVNode as r,
+  defineComponent as i,
+  openBlock as a,
+  ref as o,
+  toDisplayString as s,
+  unref as c,
+  useId as l,
+  vModelText as u,
+  withDirectives as d,
+} from 'vue'
+//#region src/widgets/calculator/CalculatorWidget.vue?vue&type=script&setup=true&lang.ts
+var f = { class: 'calculator-widget' },
+  p = { class: 'calculator-widget__form' },
+  m = ['for'],
+  h = ['id'],
+  g = ['for'],
+  _ = ['id'],
+  v = {
+    key: 0,
+    class: 'calculator-widget__result',
   },
-}
+  y = /* @__PURE__ */ i({
+    __name: 'CalculatorWidget',
+    props: { initialValue: { default: 0 } },
+    setup(e) {
+      let i = e,
+        y = l(),
+        b = o(i.initialValue),
+        x = o(0),
+        S = o(null)
+      function C() {
+        S.value = b.value + x.value
+      }
+      return (e, i) => (
+        a(),
+        n('section', f, [
+          (i[2] ||= r('h2', { class: 'calculator-widget__title' }, 'Calculadora', -1)),
+          r('div', p, [
+            r('label', { for: `${c(y)}-first` }, 'Primer número', 8, m),
+            d(
+              r(
+                'input',
+                {
+                  id: `${c(y)}-first`,
+                  'onUpdate:modelValue': (i[0] ||= (e) => (b.value = e)),
+                  class: 'calculator-widget__input',
+                  type: 'number',
+                },
+                null,
+                8,
+                h,
+              ),
+              [[u, b.value, void 0, { number: !0 }]],
+            ),
+            r('label', { for: `${c(y)}-second` }, 'Segundo número', 8, g),
+            d(
+              r(
+                'input',
+                {
+                  id: `${c(y)}-second`,
+                  'onUpdate:modelValue': (i[1] ||= (e) => (x.value = e)),
+                  class: 'calculator-widget__input',
+                  type: 'number',
+                },
+                null,
+                8,
+                _,
+              ),
+              [[u, x.value, void 0, { number: !0 }]],
+            ),
+            r(
+              'button',
+              {
+                class: 'calculator-widget__button',
+                type: 'button',
+                onClick: C,
+              },
+              'Sumar',
+            ),
+          ]),
+          S.value === null ? t('', !0) : (a(), n('p', v, 'Resultado: ' + s(S.value), 1)),
+        ])
+      )
+    },
+  }),
+  b = {
+    mount(t, n) {
+      let r = Number(n?.config?.initialValue ?? 0),
+        i = e(y, { initialValue: r })
+      return (
+        i.mount(t),
+        {
+          unmount() {
+            i.unmount()
+          },
+        }
+      )
+    },
+  }
 //#endregion
-export { r as widgetModule }
+export { b as widgetModule }

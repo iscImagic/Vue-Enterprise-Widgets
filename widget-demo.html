@@ -43,15 +43,28 @@
   <body>
     <h1>Demo de widgets externos</h1>
 
+    <div>
+      <button id="unmount-calculators">Desmontar calculadoras</button>
+
+      <button id="mount-calculators">Volver a montar calculadoras</button>
+    </div>
     <main class="widgets-container">
       <section>
         <h2>Calculadora 1</h2>
-        <div data-widget="calculator" data-widget-config='{"initialValue":10}'></div>
+        <div
+          id="calculator-1"
+          data-widget="calculator"
+          data-widget-config='{"initialValue":10}'
+        ></div>
       </section>
 
       <section>
         <h2>Calculadora 2</h2>
-        <div data-widget="calculator" data-widget-config='{"initialValue":100}'></div>
+        <div
+          id="calculator-2"
+          data-widget="calculator"
+          data-widget-config='{"initialValue":100}'
+        ></div>
       </section>
 
       <section>
@@ -68,16 +81,53 @@
     <script type="module">
       import { registerWidgets } from './src/runtime/register-widgets.ts'
       import { autoMountWidgets } from './src/runtime/widget-auto-mount.ts'
+      import { mountWidget } from './src/runtime/widget-runtime.ts'
 
       await registerWidgets()
+
       const cleanups = await autoMountWidgets()
+
+      const calculator1 = document.querySelector('#calculator-1')
+      const calculator2 = document.querySelector('#calculator-2')
+
+      let calculatorCleanups = cleanups.slice(0, 2)
+      let calculatorsMounted = true
+
+      document.querySelector('#unmount-calculators').addEventListener('click', () => {
+        if (!calculatorsMounted) return
+
+        calculatorCleanups.forEach((cleanup) => cleanup())
+        calculatorCleanups = []
+        calculatorsMounted = false
+      })
+
+      document.querySelector('#mount-calculators').addEventListener('click', async () => {
+        if (calculatorsMounted) return
+
+        try {
+          const cleanup1 = await mountWidget('calculator', calculator1, {
+            config: { initialValue: 10 },
+          })
+
+          const cleanup2 = await mountWidget('calculator', calculator2, {
+            config: { initialValue: 100 },
+          })
+
+          calculatorCleanups = [cleanup1, cleanup2]
+          calculatorsMounted = true
+        } catch (error) {
+          console.error('Error mounting calculators:', error)
+        }
+      })
 
       window.addEventListener(
         'pagehide',
         () => {
-          for (const cleanup of cleanups) {
-            cleanup()
-          }
+          cleanups.forEach((cleanup) => cleanup())
+
+          if (!calculatorsMounted) return
+
+          calculatorCleanups.forEach((cleanup) => cleanup())
         },
         { once: true },
       )

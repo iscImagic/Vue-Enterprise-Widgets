@@ -21,7 +21,7 @@ interface WidgetManifest {
   widgets: WidgetManifestEntry[]
 }
 
-const internalWidgets = ['calculator', 'contact-form']
+const internalWidgets = ['calculator', 'contact-form', 'overlay-demo']
 
 async function generateWidgetManifest() {
   const manifestUrl = new URL('../public/widgets/manifest.json', import.meta.url)

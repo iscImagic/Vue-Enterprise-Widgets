@@ -40,6 +40,42 @@ describe('widget runtime', () => {
     expect(element.shadowRoot?.contains(container)).toBe(true)
   })
 
+  it('passes an overlay root inside the shadow and removes it when unmount throws', async () => {
+    const { registerWidget: register } = await import('./widget-registry')
+    const { mountWidget: mountRuntimeWidget } = await import('./widget-runtime')
+
+    const mount = vi.fn<WidgetModule['mount']>(() => ({
+      unmount() {
+        throw new Error('Unmount failed')
+      },
+    }))
+
+    register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      name: 'runtime-overlay-widget',
+      module: { mount },
+    })
+
+    const element = document.createElement('div')
+    const cleanup = await mountRuntimeWidget('runtime-overlay-widget', element, {
+      config: { initialValue: 1 },
+    })
+
+    const options = mount.mock.calls[0]?.[1]
+    const overlayRoot = options?.overlayRoot
+
+    expect(options?.config).toEqual({ initialValue: 1 })
+    expect(overlayRoot).toBeInstanceOf(HTMLElement)
+    expect(overlayRoot?.dataset.widgetOverlay).toBe('')
+    expect(element.shadowRoot?.contains(overlayRoot ?? null)).toBe(true)
+    expect(overlayRoot).not.toBe(mount.mock.calls[0]?.[0])
+
+    expect(() => cleanup()).toThrow('Unmount failed')
+    expect(element.shadowRoot?.querySelector('[data-widget-overlay]')).toBeNull()
+    expect(element.shadowRoot?.childElementCount).toBe(0)
+  })
+
   it('throws when the widget is not registered', async () => {
     const element = document.createElement('div')
 

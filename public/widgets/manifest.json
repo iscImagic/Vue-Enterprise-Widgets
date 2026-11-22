@@ -42,6 +42,16 @@
       }
     },
     {
+      "name": "overlay-demo",
+      "version": "1.0.0",
+      "description": "Modal, popover y contenido teletransportado dentro del shadow",
+      "entry": "/widgets/overlay-demo/1.0.0/overlay-demo.js",
+      "styles": ["/widgets/overlay-demo/1.0.0/overlay-demo.css"],
+      "compatibility": {
+        "runtime": "^1.0.0"
+      }
+    },
+    {
       "name": "vanilla-external-widget",
       "version": "1.0.0",
       "description": "External widget built with plain JavaScript",

@@ -6,7 +6,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 import tailwindcss from '@tailwindcss/vite'
 import { readFileSync } from 'node:fs'
 
-const widgetNames = ['calculator', 'contact-form']
+const widgetNames = ['calculator', 'contact-form', 'overlay-demo']
 
 const widgetVersions: Record<string, string> = Object.fromEntries(
   widgetNames.map((widgetName) => {
@@ -41,6 +41,9 @@ export default defineConfig(({ mode }) => ({
               ),
               'contact-form': fileURLToPath(
                 new URL('./src/widgets/contact-form/entry.ts', import.meta.url),
+              ),
+              'overlay-demo': fileURLToPath(
+                new URL('./src/widgets/overlay-demo/entry.ts', import.meta.url),
               ),
             },
             formats: ['es'] as const,

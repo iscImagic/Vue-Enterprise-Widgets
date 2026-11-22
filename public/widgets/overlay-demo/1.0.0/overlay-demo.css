@@ -1,0 +1,32 @@
+.overlay-demo {
+  color: #1f2937;
+  font-family: Arial, sans-serif;
+}
+.overlay-demo__button,
+.overlay-demo__dialog-button {
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  background-color: #2563eb;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+.overlay-demo__dialog {
+  border: 0;
+  border-radius: 12px;
+  width: 280px;
+  padding: 20px;
+}
+.overlay-demo__dialog-button {
+  background-color: #15803d;
+}
+.overlay-demo__popover {
+  border: 1px solid #15803d;
+  border-radius: 8px;
+  padding: 16px;
+}
+.overlay-demo__teleport {
+  color: #15803d;
+  margin: 8px 0 0;
+}

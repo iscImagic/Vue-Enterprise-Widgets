@@ -7,6 +7,12 @@
 export interface WidgetMountOptions {
   props?: Record<string, unknown>
   config?: Record<string, unknown>
+  /**
+   * Element inside the widget shadow root where a library may portal
+   * overlay content. Widgets receive this node directly. A CSS selector
+   * cannot address it, and `document.body` is not a valid target.
+   */
+  overlayRoot?: HTMLElement
 }
 
 /**

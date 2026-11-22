@@ -36,6 +36,14 @@ export async function mountWidget(
 
   const shadowRoot = element.shadowRoot ?? element.attachShadow({ mode: 'open' })
   const container = document.createElement('div')
+  const overlayRoot = document.createElement('div')
+
+  overlayRoot.dataset.widgetOverlay = ''
+
+  const removeHostNodes = () => {
+    container.remove()
+    overlayRoot.remove()
+  }
 
   try {
     await loadWidgetStyles(
@@ -44,9 +52,12 @@ export async function mountWidget(
       definition.allowedExternalOrigins ?? [],
     )
 
-    shadowRoot.appendChild(container)
+    shadowRoot.append(container, overlayRoot)
 
-    const instance = definition.module.mount(container, options)
+    const instance = definition.module.mount(container, {
+      ...options,
+      overlayRoot,
+    })
 
     const mountedWidget: MountedWidget = {
       name,
@@ -54,7 +65,7 @@ export async function mountWidget(
         try {
           instance.unmount()
         } finally {
-          container.remove()
+          removeHostNodes()
           mountedWidgets.delete(mountedWidget)
           mountedElements.delete(element)
         }
@@ -66,7 +77,7 @@ export async function mountWidget(
 
     return mountedWidget.unmount
   } catch (error) {
-    container.remove()
+    removeHostNodes()
     throw error
   } finally {
     mountingElements.delete(element)

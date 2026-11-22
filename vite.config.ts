@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { readFileSync } from 'node:fs'
 
 const widgetNames = ['calculator', 'contact-form', 'overlay-demo']
+const requestedWidget = process.env.WIDGET
 
 const widgetVersions: Record<string, string> = Object.fromEntries(
   widgetNames.map((widgetName) => {
@@ -17,60 +18,56 @@ const widgetVersions: Record<string, string> = Object.fromEntries(
     return [widgetName, packageJson.version]
   }),
 )
-export default defineConfig(({ mode }) => ({
-  plugins: [vue(), vueDevTools(), tailwindcss()],
+export default defineConfig(({ mode }) => {
+  if (mode === 'widget' && (!requestedWidget || !widgetNames.includes(requestedWidget))) {
+    throw new Error(`WIDGET must be one of: ${widgetNames.join(', ')}. Use npm run build:widget.`)
+  }
 
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
+  const activeWidget = requestedWidget ?? widgetNames[0]!
+
+  return {
+    plugins: [vue(), vueDevTools(), tailwindcss()],
+
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+      },
     },
-  },
 
-  ...(mode === 'widget'
-    ? {
-        publicDir: false,
-        build: {
-          outDir: 'public/widgets',
-          emptyOutDir: false,
-          cssCodeSplit: true,
-
-          lib: {
-            entry: {
-              calculator: fileURLToPath(
-                new URL('./src/widgets/calculator/entry.ts', import.meta.url),
-              ),
-              'contact-form': fileURLToPath(
-                new URL('./src/widgets/contact-form/entry.ts', import.meta.url),
-              ),
-              'overlay-demo': fileURLToPath(
-                new URL('./src/widgets/overlay-demo/entry.ts', import.meta.url),
-              ),
-            },
-            formats: ['es'] as const,
-            fileName: (_format: string, entryName: string) =>
-              `${entryName}/${widgetVersions[entryName]}/${entryName}.js`,
+    ...(mode === 'widget'
+      ? {
+          publicDir: false,
+          define: {
+            'process.env.NODE_ENV': JSON.stringify('production'),
           },
+          build: {
+            outDir: 'public/widgets',
+            emptyOutDir: false,
+            cssCodeSplit: true,
 
-          rollupOptions: {
-            external: ['vue'],
-            output: {
-              assetFileNames: (assetInfo) => {
-                const name = assetInfo.names?.[0] ?? ''
+            lib: {
+              entry: fileURLToPath(
+                new URL(`./src/widgets/${activeWidget}/entry.ts`, import.meta.url),
+              ),
+              formats: ['es'] as const,
+              fileName: () => `${activeWidget}/${widgetVersions[activeWidget]}/${activeWidget}.js`,
+            },
 
-                if (name.endsWith('.css')) {
-                  const widgetName = name.replace(/\.css$/, '')
-                  const version = widgetVersions[widgetName]
+            rollupOptions: {
+              output: {
+                assetFileNames: (assetInfo) => {
+                  const name = assetInfo.names?.[0] ?? ''
 
-                  if (version) {
-                    return `${widgetName}/${version}/${widgetName}[extname]`
+                  if (name.endsWith('.css')) {
+                    return `${activeWidget}/${widgetVersions[activeWidget]}/${activeWidget}[extname]`
                   }
-                }
 
-                return 'assets/[name][extname]'
+                  return 'assets/[name][extname]'
+                },
               },
             },
           },
-        },
-      }
-    : {}),
-}))
+        }
+      : {}),
+  }
+})

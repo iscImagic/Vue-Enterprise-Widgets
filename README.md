@@ -141,7 +141,7 @@ The public contract remains framework-agnostic and does not expose Shadow DOM im
 
 The Vue example demonstrates a widget developed in a separate Vite project.
 
-The widget uses Vue's `createApp()` to mount its component and `app.unmount()` to release it.
+The widget uses Vue's `createApp()` to mount its component and `app.unmount()` to release it. Vue is included in the generated bundle, so the host page does not provide it.
 
 ### React
 
@@ -379,7 +379,7 @@ Each external widget project must also be built independently.
 3. Implement and export `widgetModule`.
 4. Configure Vite to generate an ES module bundle.
 5. Generate the widget's CSS resources when required.
-6. Ensure framework dependencies are available to the bundle or host environment.
+6. Bundle the widget's framework inside its JavaScript file. The host page does not provide Vue or React.
 7. Copy the generated JavaScript and CSS files into `public/widgets/` for the current local demonstration, or serve them from an allowed origin.
 8. Add the widget entry, version, optional styles, and `compatibility.runtime` to `manifest.json`.
 9. If the bundle is served from another origin, pass that origin in `allowedExternalOrigins`.

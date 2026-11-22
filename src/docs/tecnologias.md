@@ -40,16 +40,16 @@ GitHub Actions, en cada push o pull request hacia `main` o `develop`, instala de
 
 ## Aplicación y widgets
 
-| Tecnología     | Función en este proyecto                                                                                                                                                                  |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TypeScript     | Tipa el contrato, el manifiesto, el registro y los widgets. Los bundles externos solo tienen que cumplir las interfaces.                                                                  |
-| Vue 3          | Dibuja la anfitriona en `App.vue`. La calculadora y el formulario de contacto crean su propia aplicación Vue dentro del elemento que les entrega el runtime.                              |
-| Vite           | Sirve el desarrollo, empaqueta la aplicación y compila los widgets internos como módulos ES. Vue queda fuera del bundle del widget (`external: ['vue']`) para que el anfitrión lo aporte. |
-| Tailwind CSS 4 | Estiliza la aplicación mediante `@tailwindcss/vite` y `src/assets/styles/main.css`. El runtime de widgets no depende de estas clases.                                                     |
-| Pinia          | Está activado en `src/main.ts`. El store `src/stores/counter.ts` pertenece al esqueleto inicial y el flujo de widgets no lo usa.                                                          |
-| Vue Router     | Está activado en `src/main.ts` con una lista de rutas vacía. El montaje de widgets no pasa por el router.                                                                                 |
+| Tecnología     | Función en este proyecto                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| TypeScript     | Tipa el contrato, el manifiesto, el registro y los widgets. Los bundles externos solo tienen que cumplir las interfaces.                                     |
+| Vue 3          | Dibuja la anfitriona en `App.vue`. La calculadora y el formulario de contacto crean su propia aplicación Vue dentro del elemento que les entrega el runtime. |
+| Vite           | Sirve el desarrollo, empaqueta la aplicación y compila los widgets internos como módulos ES. Cada widget se construye solo e incluye su propia copia de Vue. |
+| Tailwind CSS 4 | Estiliza la aplicación mediante `@tailwindcss/vite` y `src/assets/styles/main.css`. El runtime de widgets no depende de estas clases.                        |
+| Pinia          | Está activado en `src/main.ts`. El store `src/stores/counter.ts` pertenece al esqueleto inicial y el flujo de widgets no lo usa.                             |
+| Vue Router     | Está activado en `src/main.ts` con una lista de rutas vacía. El montaje de widgets no pasa por el router.                                                    |
 
-`widget-demo.html` no arranca esa aplicación Vue. Importa el runtime directo y busca elementos con `data-widget`. Los widgets Vue de esa página resuelven `vue` con un import map hacia unpkg. El widget de React trae su propio runtime dentro del bundle.
+`widget-demo.html` no arranca esa aplicación Vue. Importa el runtime directo y busca elementos con `data-widget`. Cada widget Vue trae su propia copia de Vue dentro del bundle, igual que el widget de React trae el suyo.
 
 ## Contrato compartido
 

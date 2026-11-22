@@ -22,17 +22,37 @@ interface WidgetManifest {
 }
 
 const internalWidgets = ['calculator', 'contact-form', 'overlay-demo']
+const productionManifestUrl = new URL('../public/widgets/manifest.json', import.meta.url)
+const demoManifestUrl = new URL('../demo/manifest.json', import.meta.url)
 
-async function generateWidgetManifest() {
-  const manifestUrl = new URL('../public/widgets/manifest.json', import.meta.url)
+function isSameOriginPath(resourceUrl: string): boolean {
+  return resourceUrl.startsWith('/') && !resourceUrl.startsWith('//')
+}
 
-  const manifest: WidgetManifest = JSON.parse(await readFile(manifestUrl, 'utf-8'))
+function assertDeployableEntry(widget: WidgetManifestEntry) {
+  const resources = [widget.entry, ...(widget.styles ?? [])]
 
+  for (const resourceUrl of resources) {
+    if (!isSameOriginPath(resourceUrl)) {
+      throw new Error(
+        `Widget "${widget.name}" must use a same-origin path in the deployed manifest: ${resourceUrl}`,
+      )
+    }
+  }
+}
+
+async function readManifest(url: URL): Promise<WidgetManifest> {
+  return JSON.parse(await readFile(url, 'utf-8')) as WidgetManifest
+}
+
+async function writeManifest(url: URL, manifest: WidgetManifest) {
+  await writeFile(url, `${JSON.stringify(manifest, null, 2)}\n`, 'utf-8')
+}
+
+async function updateInternalWidgets(manifest: WidgetManifest) {
   for (const widgetName of internalWidgets) {
     const packageUrl = new URL(`../src/widgets/${widgetName}/package.json`, import.meta.url)
-
     const widgetPackage: WidgetPackage = JSON.parse(await readFile(packageUrl, 'utf-8'))
-
     const widget = manifest.widgets.find((entry) => entry.name === widgetName)
 
     if (!widget) {
@@ -43,9 +63,7 @@ async function generateWidgetManifest() {
     widget.entry = `/widgets/${widgetName}/${widgetPackage.version}/${widgetName}.js`
     widget.styles = [`/widgets/${widgetName}/${widgetPackage.version}/${widgetName}.css`]
 
-    const assetPaths = [widget.entry, ...(widget.styles ?? [])]
-
-    for (const assetPath of assetPaths) {
+    for (const assetPath of [widget.entry, ...widget.styles]) {
       const assetUrl = new URL(`../public/${assetPath.replace(/^\/+/, '')}`, import.meta.url)
 
       try {
@@ -55,10 +73,29 @@ async function generateWidgetManifest() {
       }
     }
   }
+}
 
-  await writeFile(manifestUrl, `${JSON.stringify(manifest, null, 2)}\n`, 'utf-8')
+async function generateWidgetManifest() {
+  const productionManifest = await readManifest(productionManifestUrl)
 
-  console.log('Widget manifest generated successfully.')
+  await updateInternalWidgets(productionManifest)
+
+  for (const widget of productionManifest.widgets) {
+    assertDeployableEntry(widget)
+  }
+
+  await writeManifest(productionManifestUrl, productionManifest)
+
+  const demoManifest = await readManifest(demoManifestUrl)
+  const productionNames = new Set(productionManifest.widgets.map((widget) => widget.name))
+  const demoOnlyWidgets = demoManifest.widgets.filter((widget) => !productionNames.has(widget.name))
+
+  await writeManifest(demoManifestUrl, {
+    version: productionManifest.version,
+    widgets: [...productionManifest.widgets, ...demoOnlyWidgets],
+  })
+
+  console.log('Widget manifests generated successfully.')
 }
 
 generateWidgetManifest().catch((error: unknown) => {

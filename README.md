@@ -157,9 +157,9 @@ This demonstrates compatibility between Vue and React; it does not imply that ev
 
 ## Manifest Configuration
 
-Widgets are registered through `public/widgets/manifest.json`.
+The catalog that ships with the application is `public/widgets/manifest.json`. Every `entry` and stylesheet in that file is a same-origin path. `widget-demo.html` loads `demo/manifest.json` instead. That file repeats the deployed widgets and adds entries that exist only for the local demo. Vite does not copy `demo/manifest.json` into the production build.
 
-Example:
+Example of a deployed entry:
 
 ```json
 {
@@ -173,15 +173,6 @@ Example:
       "styles": ["/widgets/calculator/1.1.0/calculator.css"],
       "compatibility": {
         "runtime": "^1.0.0"
-      }
-    },
-    {
-      "name": "vanilla-external-widget",
-      "version": "1.0.0",
-      "description": "External widget built with plain JavaScript",
-      "entry": "http://127.0.0.1:4174/vanilla-widget.js",
-      "compatibility": {
-        "runtime": "1.0.0"
       }
     }
   ]
@@ -205,7 +196,7 @@ Each internal widget owns its version in `src/widgets/<widget>/package.json`. Th
 `npm run build:widget` does two things:
 
 1. Vite reads those package versions and writes each bundle to `public/widgets/<widget>/<version>/`.
-2. `npm run generate:manifest` copies the same version into `public/widgets/manifest.json` and rewrites that widget's `entry` and `styles` paths. It fails if a referenced file is missing.
+2. `npm run generate:manifest` copies the same version into both manifests and rewrites that widget's `entry` and `styles` paths. It fails if a referenced file is missing, or if the deployed manifest contains a URL that is not a same-origin path. Entries that exist only in `demo/manifest.json` stay there.
 
 External widgets keep the version declared in their own project. Their manifest entries are maintained directly and are not overwritten by the generator.
 
@@ -214,10 +205,12 @@ External widgets keep the version declared in their own project. Their manifest 
 Widget script and stylesheet URLs must use `http:` or `https:`. A relative or same-origin URL is allowed. A different origin is allowed only when `registerWidgets` receives it in `allowedExternalOrigins`.
 
 ```typescript
-await registerWidgets('/widgets/manifest.json', {
+await registerWidgets('/demo/manifest.json', {
   allowedExternalOrigins: ['http://127.0.0.1:4174'],
 })
 ```
+
+The application itself calls `registerWidgets()` without arguments and loads `/widgets/manifest.json`.
 
 If one widget fails to load, the runtime reports that widget and continues with the others. Only the widgets that loaded are registered.
 
@@ -295,6 +288,8 @@ Vue-Enterprise-Widgets/
 │       │   └── index.ts
 │       ├── package.json
 │       └── tsconfig.json
+├── demo/
+│   └── manifest.json
 ├── public/
 │   └── widgets/
 │       ├── manifest.json
@@ -381,7 +376,7 @@ Each external widget project must also be built independently.
 5. Generate the widget's CSS resources when required.
 6. Bundle the widget's framework inside its JavaScript file. The host page does not provide Vue or React.
 7. Copy the generated JavaScript and CSS files into `public/widgets/` for the current local demonstration, or serve them from an allowed origin.
-8. Add the widget entry, version, optional styles, and `compatibility.runtime` to `manifest.json`.
+8. Add the widget entry, version, optional styles, and `compatibility.runtime` to `public/widgets/manifest.json` when the bundle is served from this origin. Add it only to `demo/manifest.json` when it exists for the local demo.
 9. If the bundle is served from another origin, pass that origin in `allowedExternalOrigins`.
 10. Add a matching `data-widget` element to the demo page.
 11. Verify mounting, interaction, style isolation, and cleanup in the browser.

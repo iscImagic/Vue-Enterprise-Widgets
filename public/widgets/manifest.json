@@ -50,15 +50,6 @@
       "compatibility": {
         "runtime": "^1.0.0"
       }
-    },
-    {
-      "name": "vanilla-external-widget",
-      "version": "1.0.0",
-      "description": "External widget built with plain JavaScript",
-      "entry": "http://127.0.0.1:4174/vanilla-widget.js",
-      "compatibility": {
-        "runtime": "1.0.0"
-      }
     }
   ]
 }

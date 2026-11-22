@@ -1,6 +1,12 @@
+import { resolveWidgetResourceUrl } from './widget-resource-url'
+
 const loadedStyles = new WeakMap<ShadowRoot, Map<string, Promise<void>>>()
 
-function loadStyle(url: string, shadowRoot: ShadowRoot): Promise<void> {
+function loadStyle(
+  url: string,
+  shadowRoot: ShadowRoot,
+  allowedExternalOrigins: string[] = [],
+): Promise<void> {
   let rootStyles = loadedStyles.get(shadowRoot)
 
   if (!rootStyles) {
@@ -18,7 +24,7 @@ function loadStyle(url: string, shadowRoot: ShadowRoot): Promise<void> {
     const link = document.createElement('link')
 
     link.rel = 'stylesheet'
-    link.href = url
+    link.href = resolveWidgetResourceUrl(url, allowedExternalOrigins)
 
     link.onload = () => resolve()
 
@@ -37,6 +43,10 @@ function loadStyle(url: string, shadowRoot: ShadowRoot): Promise<void> {
   return promise
 }
 
-export async function loadWidgetStyles(styles: string[], shadowRoot: ShadowRoot): Promise<void> {
-  await Promise.all(styles.map((url) => loadStyle(url, shadowRoot)))
+export async function loadWidgetStyles(
+  styles: string[],
+  shadowRoot: ShadowRoot,
+  allowedExternalOrigins: string[] = [],
+): Promise<void> {
+  await Promise.all(styles.map((url) => loadStyle(url, shadowRoot, allowedExternalOrigins)))
 }

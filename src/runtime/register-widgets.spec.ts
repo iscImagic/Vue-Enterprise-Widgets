@@ -30,9 +30,11 @@ describe('registerWidgets', () => {
       widgets: [
         {
           name: 'calculator',
+          version: '1.0.0',
           description: 'Calculadora de suma',
           entry: '/widgets/calculator.js',
           styles: ['/widgets/calculator.css'],
+          compatibility: { runtime: '1.0.0' },
         },
       ],
     })
@@ -47,30 +49,73 @@ describe('registerWidgets', () => {
 
     expect(loadWidgetManifestMock).toHaveBeenCalledTimes(1)
     expect(loadWidgetMock).toHaveBeenCalledTimes(1)
-    expect(loadWidgetMock).toHaveBeenCalledWith({
-      name: 'calculator',
-      description: 'Calculadora de suma',
-      entry: '/widgets/calculator.js',
-      styles: ['/widgets/calculator.css'],
-    })
+    expect(loadWidgetMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'calculator',
+        version: '1.0.0',
+      }),
+      undefined,
+    )
 
     expect(registerWidgetsBatchMock).toHaveBeenCalledTimes(1)
     expect(registerWidgetsBatchMock).toHaveBeenCalledWith([
       {
         name: 'calculator',
+        version: '1.0.0',
         description: 'Calculadora de suma',
         module: calculatorModule,
         styles: ['/widgets/calculator.css'],
+        compatibility: { runtime: '1.0.0' },
       },
     ])
   })
 
-  it('does not register widgets if loading fails', async () => {
-    loadWidgetMock.mockRejectedValue(new Error('Loading failed'))
+  it('continues registering widgets when one widget fails to load', async () => {
+    const calculatorModule = {
+      mount: vi.fn<WidgetModule['mount']>(),
+    }
 
-    await expect(registerWidgets()).rejects.toThrow('Loading failed')
+    loadWidgetManifestMock.mockResolvedValue({
+      version: '1.0.0',
+      widgets: [
+        {
+          name: 'vanilla-external-widget',
+          version: '1.0.0',
+          entry: 'http://127.0.0.1:4174/vanilla-widget.js',
+          compatibility: { runtime: '1.0.0' },
+        },
+        {
+          name: 'calculator',
+          version: '1.0.0',
+          description: 'Calculadora de suma',
+          entry: '/widgets/calculator.js',
+          styles: ['/widgets/calculator.css'],
+          compatibility: { runtime: '1.0.0' },
+        },
+      ],
+    })
 
-    expect(registerWidgetsBatchMock).not.toHaveBeenCalled()
+    loadWidgetMock
+      .mockRejectedValueOnce(new Error('Widget origin not allowed'))
+      .mockResolvedValueOnce(calculatorModule)
+
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await registerWidgets()
+
+    expect(loadWidgetMock).toHaveBeenCalledTimes(2)
+
+    expect(registerWidgetsBatchMock).toHaveBeenCalledTimes(1)
+    expect(registerWidgetsBatchMock).toHaveBeenCalledWith([
+      expect.objectContaining({
+        name: 'calculator',
+        module: calculatorModule,
+      }),
+    ])
+
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
+
+    consoleErrorSpy.mockRestore()
   })
 
   it('does not load widgets if loading the manifest fails', async () => {
@@ -96,5 +141,14 @@ describe('registerWidgets', () => {
     await registerWidgets()
 
     expect(loadWidgetManifestMock).toHaveBeenCalledWith(undefined)
+  })
+  it('passes allowed external origins to the widget loader', async () => {
+    const config = {
+      allowedExternalOrigins: ['https://cdn.example.com', 'https://widgets.company.com'],
+    }
+
+    await registerWidgets(undefined, config)
+
+    expect(loadWidgetMock).toHaveBeenCalledWith(expect.any(Object), config.allowedExternalOrigins)
   })
 })

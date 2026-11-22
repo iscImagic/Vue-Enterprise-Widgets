@@ -9,7 +9,9 @@ describe('validateWidgetManifest', () => {
       widgets: [
         {
           name: 'calculator',
+          version: '1.0.0',
           entry: '/widgets/calculator.js',
+          compatibility: { runtime: '1.0.0' },
         },
       ],
     }
@@ -24,14 +26,21 @@ describe('validateWidgetManifest', () => {
     }
 
     expect(() => validateWidgetManifest(manifest)).toThrow(
-      'Widget manifest version cannot be empty.',
+      'Widget manifest version must be a valid SemVer version.',
     )
   })
 
   it('rejects an empty widget name', () => {
     const manifest: WidgetManifest = {
       version: '1.0.0',
-      widgets: [{ name: ' ', entry: '/widgets/calculator.js' }],
+      widgets: [
+        {
+          name: ' ',
+          version: '1.0.0',
+          entry: '/widgets/calculator.js',
+          compatibility: { runtime: '1.0.0' },
+        },
+      ],
     }
 
     expect(() => validateWidgetManifest(manifest)).toThrow('Widget name cannot be empty.')
@@ -40,7 +49,14 @@ describe('validateWidgetManifest', () => {
   it('rejects an empty entry', () => {
     const manifest: WidgetManifest = {
       version: '1.0.0',
-      widgets: [{ name: 'calculator', entry: ' ' }],
+      widgets: [
+        {
+          name: 'calculator',
+          version: '1.0.0',
+          entry: ' ',
+          compatibility: { runtime: '1.0.0' },
+        },
+      ],
     }
 
     expect(() => validateWidgetManifest(manifest)).toThrow(
@@ -52,8 +68,18 @@ describe('validateWidgetManifest', () => {
     const manifest: WidgetManifest = {
       version: '1.0.0',
       widgets: [
-        { name: 'calculator', entry: '/widgets/calculator.js' },
-        { name: 'calculator', entry: '/widgets/calculator-v2.js' },
+        {
+          name: 'calculator',
+          version: '1.0.0',
+          entry: '/widgets/calculator.js',
+          compatibility: { runtime: '1.0.0' },
+        },
+        {
+          name: 'calculator',
+          version: '1.0.0',
+          entry: '/widgets/calculator-v2.js',
+          compatibility: { runtime: '1.0.0' },
+        },
       ],
     }
 
@@ -90,7 +116,7 @@ describe('validateWidgetManifest', () => {
     expect(() =>
       validateWidgetManifest({
         version: '1.0.0',
-        widgets: [{ name: 'calculator', entry: 123 }],
+        widgets: [{ name: 'calculator', version: '1.0.0', entry: 123 }],
       } as never),
     ).toThrow('Widget "calculator" must define an entry.')
   })
@@ -102,6 +128,7 @@ describe('validateWidgetManifest', () => {
         widgets: [
           {
             name: 'calculator',
+            version: '1.0.0',
             entry: '/widgets/calculator.js',
             description: 123,
           },

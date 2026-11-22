@@ -1,12 +1,23 @@
 import type { WidgetManifest } from './widget-manifest'
 
+function isValidSemVer(version: unknown): boolean {
+  if (typeof version !== 'string') {
+    return false
+  }
+
+  const semVerPattern =
+    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/
+
+  return semVerPattern.test(version)
+}
+
 export function validateWidgetManifest(manifest: WidgetManifest): void {
   if (typeof manifest !== 'object' || manifest === null || Array.isArray(manifest)) {
     throw new Error('Widget manifest must be an object.')
   }
 
-  if (typeof manifest.version !== 'string' || !manifest.version.trim()) {
-    throw new Error('Widget manifest version cannot be empty.')
+  if (!isValidSemVer(manifest.version)) {
+    throw new Error('Widget manifest version must be a valid SemVer version.')
   }
 
   if (!Array.isArray(manifest.widgets)) {
@@ -22,6 +33,10 @@ export function validateWidgetManifest(manifest: WidgetManifest): void {
 
     if (typeof widget.name !== 'string' || !widget.name.trim()) {
       throw new Error('Widget name cannot be empty.')
+    }
+
+    if (!isValidSemVer(widget.version)) {
+      throw new Error(`Widget "${widget.name}" must define a valid SemVer version.`)
     }
 
     if (typeof widget.entry !== 'string' || !widget.entry.trim()) {

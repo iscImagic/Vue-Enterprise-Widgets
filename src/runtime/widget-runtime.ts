@@ -1,6 +1,7 @@
 import type { WidgetMountOptions } from './widget-contract'
 import { getWidgetDefinition } from './widget-registry'
 import { loadWidgetStyles } from './load-widget-styles'
+import { isRuntimeCompatible } from './runtime-compatibility'
 
 export interface MountedWidget {
   name: string
@@ -26,15 +27,22 @@ export async function mountWidget(
     throw new Error(`Widget "${name}" is not registered.`)
   }
 
+  if (!isRuntimeCompatible(definition.compatibility.runtime)) {
+    throw new Error(
+      `Widget "${name}" requires runtime "${definition.compatibility.runtime}", but current runtime version is incompatible.`,
+    )
+  }
   mountingElements.add(element)
 
   const shadowRoot = element.shadowRoot ?? element.attachShadow({ mode: 'open' })
   const container = document.createElement('div')
 
   try {
-    shadowRoot.replaceChildren()
-
-    await loadWidgetStyles(definition.styles ?? [], shadowRoot)
+    await loadWidgetStyles(
+      definition.styles ?? [],
+      shadowRoot,
+      definition.allowedExternalOrigins ?? [],
+    )
 
     shadowRoot.appendChild(container)
 
@@ -46,7 +54,7 @@ export async function mountWidget(
         try {
           instance.unmount()
         } finally {
-          shadowRoot.replaceChildren()
+          container.remove()
           mountedWidgets.delete(mountedWidget)
           mountedElements.delete(element)
         }
@@ -58,7 +66,7 @@ export async function mountWidget(
 
     return mountedWidget.unmount
   } catch (error) {
-    shadowRoot.replaceChildren()
+    container.remove()
     throw error
   } finally {
     mountingElements.delete(element)

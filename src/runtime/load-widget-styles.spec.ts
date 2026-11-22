@@ -22,7 +22,7 @@ describe('load-widget-styles', () => {
 
     expect(link).not.toBeNull()
     expect(link?.rel).toBe('stylesheet')
-    expect(link?.getAttribute('href')).toBe('/widgets/contact-form.css')
+    expect(link?.href).toBe(new URL('/widgets/contact-form.css', window.location.href).href)
 
     link?.dispatchEvent(new Event('load'))
 
@@ -100,5 +100,19 @@ describe('load-widget-styles', () => {
     secondLink?.dispatchEvent(new Event('load'))
 
     await expect(secondPromise).resolves.toBeUndefined()
+  })
+  it('loads an external stylesheet from an allowed origin', async () => {
+    const shadowRoot = document.createElement('div').attachShadow({ mode: 'open' })
+    const externalUrl = 'https://cdn.example.com/widgets/contact-form.css'
+
+    const promise = loadWidgetStyles([externalUrl], shadowRoot, ['https://cdn.example.com'])
+
+    const link = shadowRoot.querySelector('link')
+
+    expect(link?.href).toBe(externalUrl)
+
+    link?.dispatchEvent(new Event('load'))
+
+    await expect(promise).resolves.toBeUndefined()
   })
 })

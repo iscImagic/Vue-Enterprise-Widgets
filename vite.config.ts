@@ -4,7 +4,19 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import tailwindcss from '@tailwindcss/vite'
+import { readFileSync } from 'node:fs'
 
+const widgetNames = ['calculator', 'contact-form']
+
+const widgetVersions: Record<string, string> = Object.fromEntries(
+  widgetNames.map((widgetName) => {
+    const packageJson = JSON.parse(
+      readFileSync(new URL(`./src/widgets/${widgetName}/package.json`, import.meta.url), 'utf-8'),
+    ) as { name: string; version: string }
+
+    return [widgetName, packageJson.version]
+  }),
+)
 export default defineConfig(({ mode }) => ({
   plugins: [vue(), vueDevTools(), tailwindcss()],
 
@@ -16,6 +28,7 @@ export default defineConfig(({ mode }) => ({
 
   ...(mode === 'widget'
     ? {
+        publicDir: false,
         build: {
           outDir: 'public/widgets',
           emptyOutDir: false,
@@ -31,11 +44,28 @@ export default defineConfig(({ mode }) => ({
               ),
             },
             formats: ['es'] as const,
-            fileName: (_format: string, entryName: string) => `${entryName}.js`,
+            fileName: (_format: string, entryName: string) =>
+              `${entryName}/${widgetVersions[entryName]}/${entryName}.js`,
           },
 
           rollupOptions: {
             external: ['vue'],
+            output: {
+              assetFileNames: (assetInfo) => {
+                const name = assetInfo.names?.[0] ?? ''
+
+                if (name.endsWith('.css')) {
+                  const widgetName = name.replace(/\.css$/, '')
+                  const version = widgetVersions[widgetName]
+
+                  if (version) {
+                    return `${widgetName}/${version}/${widgetName}[extname]`
+                  }
+                }
+
+                return 'assets/[name][extname]'
+              },
+            },
           },
         },
       }

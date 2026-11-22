@@ -76,15 +76,39 @@
       <section>
         <div data-widget="external-react-widget"></div>
       </section>
+      <section>
+        <h2>Vanilla JS External Widget</h2>
+
+        <div data-widget="vanilla-external-widget" data-widget-config='{"initialValue":5}'></div>
+      </section>
     </main>
 
     <script type="module">
       import { registerWidgets } from './src/runtime/register-widgets.ts'
       import { autoMountWidgets } from './src/runtime/widget-auto-mount.ts'
       import { mountWidget } from './src/runtime/widget-runtime.ts'
+      import { resolveWidgetResourceUrl } from './src/runtime/widget-resource-url.ts'
 
-      await registerWidgets()
-
+      await registerWidgets('/widgets/manifest.json', {
+        allowedExternalOrigins: [
+          'https://cdn.example.com',
+          'https://widgets.company.com',
+          'http://127.0.0.1:4174',
+        ],
+      })
+      console.log(
+        'Authorized CDN:',
+        resolveWidgetResourceUrl('https://cdn.example.com/widgets/test.js', [
+          'https://cdn.example.com',
+        ]),
+      )
+      try {
+        resolveWidgetResourceUrl('https://untrusted.example.com/widgets/test.js', [
+          'https://cdn.example.com',
+        ])
+      } catch (error) {
+        console.log('Unauthorized CDN correctly rejected:', error)
+      }
       const cleanups = await autoMountWidgets()
 
       const calculator1 = document.querySelector('#calculator-1')

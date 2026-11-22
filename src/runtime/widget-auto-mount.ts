@@ -35,27 +35,19 @@ export async function autoMountWidgets(root: ParentNode = document): Promise<Arr
   const elements = root.querySelectorAll<HTMLElement>('[data-widget]')
   const cleanups: Array<() => void> = []
 
-  try {
-    for (const element of elements) {
-      const name = element.dataset.widget
+  for (const element of elements) {
+    const name = element.dataset.widget
 
-      if (!name) continue
+    if (!name) continue
 
+    try {
       const cleanup = await mountWidget(name, element, getWidgetOptions(element))
 
       cleanups.push(cleanup)
+    } catch (error) {
+      console.error(`Failed to mount widget "${name}":`, error)
     }
-
-    return cleanups
-  } catch (error) {
-    for (const cleanup of cleanups.reverse()) {
-      try {
-        cleanup()
-      } catch {
-        // Preserve the original mounting error.
-      }
-    }
-
-    throw error
   }
+
+  return cleanups
 }

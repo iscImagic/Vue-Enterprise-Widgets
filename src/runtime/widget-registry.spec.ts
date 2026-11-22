@@ -23,12 +23,16 @@ describe('widget registry', () => {
     registerWidget({
       name: 'test-calculator',
       description: 'Test calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       module: mockWidgetModule,
     })
 
     expect(getWidgetDefinition('test-calculator')).toEqual({
       name: 'test-calculator',
       description: 'Test calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       module: mockWidgetModule,
     })
   })
@@ -38,15 +42,30 @@ describe('widget registry', () => {
   })
 
   it('rejects duplicate widget names', () => {
-    registerWidget({ name: 'test-duplicate', module: mockWidgetModule })
+    registerWidget({
+      name: 'test-duplicate',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module: mockWidgetModule,
+    })
 
     expect(() => {
-      registerWidget({ name: 'test-duplicate', module: mockWidgetModule })
+      registerWidget({
+        name: 'test-duplicate',
+        version: '1.0.0',
+        compatibility: { runtime: '1.0.0' },
+        module: mockWidgetModule,
+      })
     }).toThrow('Widget with name "test-duplicate" is already registered.')
   })
 
   it('lists registered widgets', () => {
-    registerWidget({ name: 'test-list-widget', module: mockWidgetModule })
+    registerWidget({
+      name: 'test-list-widget',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module: mockWidgetModule,
+    })
 
     expect(getRegisteredWidgets().some((widget) => widget.name === 'test-list-widget')).toBe(true)
   })
@@ -56,11 +75,15 @@ describe('widget registry', () => {
       {
         name: 'calculator',
         description: 'Calculadora de suma',
+        version: '1.0.0',
+        compatibility: { runtime: '1.0.0' },
         module: mockWidgetModule,
       },
       {
         name: 'contact',
         description: 'Formulario de contacto',
+        version: '1.0.0',
+        compatibility: { runtime: '1.0.0' },
         module: mockWidgetModule,
       },
     ])
@@ -75,10 +98,14 @@ describe('widget registry', () => {
       registerWidgetsBatch([
         {
           name: 'calculator',
+          version: '1.0.0',
+          compatibility: { runtime: '1.0.0' },
           module: mockWidgetModule,
         },
         {
           name: 'calculator',
+          version: '1.0.0',
+          compatibility: { runtime: '1.0.0' },
           module: mockWidgetModule,
         },
       ]),
@@ -90,6 +117,8 @@ describe('widget registry', () => {
   it('does not register a batch if a widget name already exists', () => {
     registerWidget({
       name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       module: mockWidgetModule,
     })
 
@@ -97,10 +126,14 @@ describe('widget registry', () => {
       registerWidgetsBatch([
         {
           name: 'contact',
+          version: '1.0.0',
+          compatibility: { runtime: '1.0.0' },
           module: mockWidgetModule,
         },
         {
           name: 'calculator',
+          version: '1.0.0',
+          compatibility: { runtime: '1.0.0' },
           module: mockWidgetModule,
         },
       ]),
@@ -113,6 +146,8 @@ describe('widget registry', () => {
     expect(() => {
       registerWidget({
         name: '   ',
+        version: '1.0.0',
+        compatibility: { runtime: '1.0.0' },
         module: mockWidgetModule,
       })
     }).toThrow('Widget name cannot be empty.')
@@ -123,10 +158,14 @@ describe('widget registry', () => {
       registerWidgetsBatch([
         {
           name: 'valid-widget',
+          version: '1.0.0',
+          compatibility: { runtime: '1.0.0' },
           module: mockWidgetModule,
         },
         {
           name: '   ',
+          version: '1.0.0',
+          compatibility: { runtime: '1.0.0' },
           module: mockWidgetModule,
         },
       ])
@@ -138,12 +177,16 @@ describe('widget registry', () => {
   it('rejects widget names with surrounding whitespace', () => {
     registerWidget({
       name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       module: mockWidgetModule,
     })
 
     expect(() => {
       registerWidget({
         name: ' calculator ',
+        version: '1.0.0',
+        compatibility: { runtime: '1.0.0' },
         module: mockWidgetModule,
       })
     }).toThrow('Widget with name "calculator" is already registered.')
@@ -154,10 +197,14 @@ describe('widget registry', () => {
       registerWidgetsBatch([
         {
           name: 'calculator',
+          version: '1.0.0',
+          compatibility: { runtime: '1.0.0' },
           module: mockWidgetModule,
         },
         {
           name: ' calculator ',
+          version: '1.0.0',
+          compatibility: { runtime: '1.0.0' },
           module: mockWidgetModule,
         },
       ])

@@ -21,6 +21,8 @@ describe('widget runtime', () => {
     const module: WidgetModule = { mount }
 
     register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       name: 'runtime-test-widget',
       module,
     })
@@ -51,9 +53,12 @@ describe('widget runtime', () => {
     const mount = vi.fn<WidgetModule['mount']>(() => ({ unmount }))
 
     const { registerWidget: register } = await import('./widget-registry')
-    const { mountWidget: mountRuntimeWidget } = await import('./widget-runtime')
+    const { mountWidget: mountRuntimeWidget, getMountedWidgets: getMounted } =
+      await import('./widget-runtime')
 
     register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       name: 'runtime-cleanup-widget',
       module: { mount },
     })
@@ -61,9 +66,13 @@ describe('widget runtime', () => {
     const element = document.createElement('div')
     const cleanup = await mountRuntimeWidget('runtime-cleanup-widget', element)
 
+    expect(getMounted()).toHaveLength(1)
+
     cleanup()
 
     expect(unmount).toHaveBeenCalledOnce()
+    expect(element.shadowRoot?.querySelector('div')).toBeNull()
+    expect(getMounted()).toHaveLength(0)
   })
 
   it('removes a widget from the registry when it is unmounted', async () => {
@@ -75,6 +84,8 @@ describe('widget runtime', () => {
       await import('./widget-runtime')
 
     register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       name: 'runtime-removal-widget',
       module: { mount },
     })
@@ -101,11 +112,15 @@ describe('widget runtime', () => {
       await import('./widget-runtime')
 
     register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       name: 'runtime-cleanup-first',
       module: { mount: () => ({ unmount: unmountFirst }) },
     })
 
     register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       name: 'runtime-cleanup-second',
       module: { mount: () => ({ unmount: unmountSecond }) },
     })
@@ -125,26 +140,44 @@ describe('widget runtime', () => {
     ).toBe(false)
   })
 
-  it('rejects mounting a second widget on the same element', async () => {
+  it('allows mounting a widget again on the same element after cleanup', async () => {
+    const firstUnmount = vi.fn<WidgetInstance['unmount']>()
+    const secondUnmount = vi.fn<WidgetInstance['unmount']>()
+
+    const mount = vi
+      .fn<WidgetModule['mount']>()
+      .mockReturnValueOnce({ unmount: firstUnmount })
+      .mockReturnValueOnce({ unmount: secondUnmount })
+
     const { registerWidget: register } = await import('./widget-registry')
-    const { mountWidget: mountRuntimeWidget } = await import('./widget-runtime')
+    const { mountWidget: mountRuntimeWidget, getMountedWidgets: getMounted } =
+      await import('./widget-runtime')
 
     register({
-      name: 'runtime-duplicate-element',
-      module: {
-        mount: () => ({ unmount: vi.fn<WidgetInstance['unmount']>() }),
-      },
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      name: 'runtime-remount-widget',
+      module: { mount },
     })
 
     const element = document.createElement('div')
 
-    const cleanup = await mountRuntimeWidget('runtime-duplicate-element', element)
+    const firstCleanup = await mountRuntimeWidget('runtime-remount-widget', element)
 
-    await expect(mountRuntimeWidget('runtime-duplicate-element', element)).rejects.toThrow(
-      'An element cannot host more than one mounted widget.',
-    )
+    firstCleanup()
 
-    cleanup()
+    expect(firstUnmount).toHaveBeenCalledOnce()
+    expect(getMounted()).toHaveLength(0)
+
+    const secondCleanup = await mountRuntimeWidget('runtime-remount-widget', element)
+
+    expect(mount).toHaveBeenCalledTimes(2)
+    expect(getMounted()).toHaveLength(1)
+
+    secondCleanup()
+
+    expect(secondUnmount).toHaveBeenCalledOnce()
+    expect(getMounted()).toHaveLength(0)
   })
 
   it('cleans the element and propagates the error when mounting fails', async () => {
@@ -153,6 +186,8 @@ describe('widget runtime', () => {
       await import('./widget-runtime')
 
     register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       name: 'runtime-failing-widget',
       module: {
         mount: (element) => {
@@ -178,6 +213,8 @@ describe('widget runtime', () => {
       await import('./widget-runtime')
 
     register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       name: 'runtime-failing-unmount',
       module: {
         mount: () => ({
@@ -217,6 +254,8 @@ describe('widget runtime', () => {
     const successfulUnmount = vi.fn<WidgetInstance['unmount']>()
 
     register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       name: 'runtime-bulk-failing',
       module: {
         mount: () => ({ unmount: failingUnmount }),
@@ -224,6 +263,8 @@ describe('widget runtime', () => {
     })
 
     register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       name: 'runtime-bulk-successful',
       module: {
         mount: () => ({ unmount: successfulUnmount }),
@@ -252,6 +293,8 @@ describe('widget runtime', () => {
       await import('./widget-runtime')
 
     register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       name: 'runtime-retry-widget',
       module: {
         mount: (element) => {
@@ -268,6 +311,8 @@ describe('widget runtime', () => {
     )
 
     register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       name: 'runtime-retry-success-widget',
       module: {
         mount: (element) => {
@@ -285,6 +330,72 @@ describe('widget runtime', () => {
     cleanup()
   })
 
+  it('rejects mounting a widget with an incompatible runtime version', async () => {
+    const mount = vi.fn<WidgetModule['mount']>(() => ({
+      unmount: vi.fn(),
+    }))
+
+    const { registerWidget: register } = await import('./widget-registry')
+    const { mountWidget: mountRuntimeWidget, getMountedWidgets: getMounted } =
+      await import('./widget-runtime')
+
+    register({
+      name: 'runtime-incompatible-widget',
+      version: '1.0.0',
+      compatibility: { runtime: '^2.0.0' },
+      module: { mount },
+    })
+
+    const element = document.createElement('div')
+
+    await expect(mountRuntimeWidget('runtime-incompatible-widget', element)).rejects.toThrow(
+      'Widget "runtime-incompatible-widget" requires runtime "^2.0.0"',
+    )
+
+    expect(mount).not.toHaveBeenCalled()
+    expect(element.shadowRoot).toBeNull()
+    expect(getMounted()).toHaveLength(0)
+  })
+
+  it('allows mounting a compatible widget after an incompatible attempt', async () => {
+    const incompatibleMount = vi.fn<WidgetModule['mount']>(() => ({
+      unmount: vi.fn(),
+    }))
+
+    const compatibleMount = vi.fn<WidgetModule['mount']>(() => ({
+      unmount: vi.fn(),
+    }))
+
+    const { registerWidget: register } = await import('./widget-registry')
+    const { mountWidget: mountRuntimeWidget } = await import('./widget-runtime')
+
+    register({
+      name: 'runtime-incompatible-widget',
+      version: '1.0.0',
+      compatibility: { runtime: '^2.0.0' },
+      module: { mount: incompatibleMount },
+    })
+
+    register({
+      name: 'runtime-compatible-widget',
+      version: '1.0.0',
+      compatibility: { runtime: '^1.0.0' },
+      module: { mount: compatibleMount },
+    })
+
+    const element = document.createElement('div')
+
+    await expect(mountRuntimeWidget('runtime-incompatible-widget', element)).rejects.toThrow()
+
+    const cleanup = await mountRuntimeWidget('runtime-compatible-widget', element)
+
+    expect(incompatibleMount).not.toHaveBeenCalled()
+    expect(compatibleMount).toHaveBeenCalledOnce()
+    expect(element.shadowRoot).not.toBeNull()
+
+    cleanup()
+  })
+
   it('cleans up the widget when cleanup is called', async () => {
     const element = document.createElement('div')
     const unmount = vi.fn<WidgetInstance['unmount']>()
@@ -293,6 +404,8 @@ describe('widget runtime', () => {
     const { mountWidget: mountRuntimeWidget } = await import('./widget-runtime')
 
     register({
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       name: 'runtime-dom-cleanup-widget',
       module: {
         mount: (host) => {
@@ -310,5 +423,42 @@ describe('widget runtime', () => {
 
     expect(unmount).toHaveBeenCalledOnce()
     expect(element.shadowRoot?.childElementCount).toBe(0)
+  })
+
+  it('passes allowed external origins when loading widget styles', async () => {
+    const allowedExternalOrigins = ['https://cdn.example.com']
+    const styles = ['https://cdn.example.com/widgets/test.css']
+
+    const loadWidgetStylesMock = vi.fn().mockResolvedValue(undefined)
+
+    vi.doMock('./load-widget-styles', () => ({
+      loadWidgetStyles: loadWidgetStylesMock,
+    }))
+
+    const { registerWidget } = await import('./widget-registry')
+    const { mountWidget } = await import('./widget-runtime')
+
+    const mount = vi.fn<WidgetModule['mount']>(() => ({
+      unmount: vi.fn<WidgetInstance['unmount']>(),
+    }))
+
+    registerWidget({
+      name: 'external-test-widget',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module: { mount },
+      styles,
+      allowedExternalOrigins,
+    })
+
+    const element = document.createElement('div')
+
+    await mountWidget('external-test-widget', element)
+
+    expect(loadWidgetStylesMock).toHaveBeenCalledWith(
+      styles,
+      element.shadowRoot,
+      allowedExternalOrigins,
+    )
   })
 })

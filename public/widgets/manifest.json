@@ -3,26 +3,52 @@
   "widgets": [
     {
       "name": "calculator",
+      "version": "1.1.0",
       "description": "Calculadora de suma",
-      "entry": "/widgets/calculator.js",
-      "styles": ["/widgets/calculator.css"]
+      "entry": "/widgets/calculator/1.1.0/calculator.js",
+      "styles": ["/widgets/calculator/1.1.0/calculator.css"],
+      "compatibility": {
+        "runtime": "^1.0.0"
+      }
     },
     {
       "name": "contact-form",
+      "version": "1.0.0",
       "description": "Formulario de contacto",
-      "entry": "/widgets/contact-form.js"
+      "entry": "/widgets/contact-form/1.0.0/contact-form.js",
+      "styles": ["/widgets/contact-form/1.0.0/contact-form.css"],
+      "compatibility": {
+        "runtime": "^1.0.0"
+      }
     },
     {
       "name": "external-contact-widget",
+      "version": "1.0.0",
       "description": "Formulario de contacto desarrollado en un proyecto externo",
       "entry": "/widgets/external-contact-widget.js",
-      "styles": ["/widgets/external-contact-widget.css"]
+      "styles": ["/widgets/external-contact-widget.css"],
+      "compatibility": {
+        "runtime": "^1.0.0"
+      }
     },
     {
       "name": "external-react-widget",
+      "version": "1.0.0",
       "description": "Formulario de contacto desarrollado con React en un proyecto independiente",
       "entry": "/widgets/external-react-widget.js",
-      "styles": ["/widgets/external-react-widget.css"]
+      "styles": ["/widgets/external-react-widget.css"],
+      "compatibility": {
+        "runtime": "^1.0.0"
+      }
+    },
+    {
+      "name": "vanilla-external-widget",
+      "version": "1.0.0",
+      "description": "External widget built with plain JavaScript",
+      "entry": "http://127.0.0.1:4174/vanilla-widget.js",
+      "compatibility": {
+        "runtime": "1.0.0"
+      }
     }
   ]
 }

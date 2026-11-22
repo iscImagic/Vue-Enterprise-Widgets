@@ -12,6 +12,7 @@ describe('loadWidgetManifest', () => {
       widgets: [
         {
           name: 'calculator',
+          version: '1.0.0',
           description: 'Calculadora de suma',
           entry: '/widgets/calculator.js',
         },
@@ -74,7 +75,9 @@ describe('loadWidgetManifest', () => {
       }),
     )
 
-    await expect(loadWidgetManifest()).rejects.toThrow('Widget manifest version cannot be empty.')
+    await expect(loadWidgetManifest()).rejects.toThrow(
+      'Widget manifest version must be a valid SemVer version.',
+    )
   })
 
   it('rejects a manifest with an empty version', async () => {
@@ -89,6 +92,8 @@ describe('loadWidgetManifest', () => {
       }),
     )
 
-    await expect(loadWidgetManifest()).rejects.toThrow('Widget manifest version cannot be empty.')
+    await expect(loadWidgetManifest()).rejects.toThrow(
+      'Widget manifest version must be a valid SemVer version.',
+    )
   })
 })

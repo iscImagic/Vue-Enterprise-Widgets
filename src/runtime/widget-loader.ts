@@ -1,5 +1,6 @@
 import type { WidgetModule } from './widget-contract'
 import type { WidgetManifestEntry } from './widget-manifest'
+import { resolveWidgetResourceUrl } from './widget-resource-url'
 
 export function getWidgetModule(loadedModule: unknown, widgetName: string): WidgetModule {
   if (
@@ -24,9 +25,11 @@ export function getWidgetModule(loadedModule: unknown, widgetName: string): Widg
   return widgetModule as WidgetModule
 }
 
-export async function loadWidget(entry: WidgetManifestEntry): Promise<WidgetModule> {
-  const moduleUrl = new URL(entry.entry, window.location.href).href
+export async function loadWidget(
+  entry: WidgetManifestEntry,
+  allowedExternalOrigins: string[] = [],
+): Promise<WidgetModule> {
+  const moduleUrl = resolveWidgetResourceUrl(entry.entry, allowedExternalOrigins)
   const loadedModule: unknown = await import(/* @vite-ignore */ moduleUrl)
-
   return getWidgetModule(loadedModule, entry.name)
 }

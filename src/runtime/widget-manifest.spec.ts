@@ -8,8 +8,10 @@ describe('widget-manifest', () => {
       widgets: [
         {
           name: 'calculator',
+          version: '1.0.0',
           description: 'Calculadora de suma',
           entry: '/widgets/calculator.js',
+          compatibility: { runtime: '1.0.0' },
         },
       ],
     }

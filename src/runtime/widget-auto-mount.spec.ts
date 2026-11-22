@@ -26,6 +26,8 @@ describe('autoMountWidgets', () => {
 
     registerWidget({
       name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       module,
     })
 
@@ -48,31 +50,35 @@ describe('autoMountWidgets', () => {
     })
   })
 
-  it('cleans up previously mounted widgets if a later mount fails', async () => {
-    const unmount = vi.fn<WidgetInstance['unmount']>()
-
-    const module: WidgetModule = {
-      mount: vi
-        .fn<WidgetModule['mount']>()
-        .mockReturnValueOnce({ unmount })
-        .mockImplementationOnce(() => {
-          throw new Error('Mount failed')
-        }),
-    }
+  it('continues mounting widgets when an element references an unregistered widget', async () => {
+    const module = createWidget()
 
     registerWidget({
       name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       module,
     })
 
     document.body.innerHTML = `
-      <div data-widget="calculator"></div>
-      <div data-widget="calculator"></div>
-    `
+    <div data-widget="vanilla-external-widget"></div>
+    <div data-widget="calculator"></div>
+  `
 
-    await expect(autoMountWidgets()).rejects.toThrow('Mount failed')
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    expect(unmount).toHaveBeenCalledTimes(1)
+    const cleanups = await autoMountWidgets()
+
+    expect(module.mount).toHaveBeenCalledTimes(1)
+    expect(cleanups).toHaveLength(1)
+
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      'Failed to mount widget "vanilla-external-widget":',
+      expect.any(Error),
+    )
+
+    consoleErrorSpy.mockRestore()
   })
 
   it('ignores elements without a widget name', async () => {
@@ -86,6 +92,8 @@ describe('autoMountWidgets', () => {
 
     registerWidget({
       name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
       module,
     })
 
@@ -106,23 +114,55 @@ describe('autoMountWidgets', () => {
     })
   })
 
-  it('throws when data-widget-config contains invalid JSON', async () => {
-    document.body.innerHTML = `
-      <div data-widget="calculator" data-widget-config="{invalid}"></div>
-    `
+  it('skips widgets with invalid JSON and continues mounting others', async () => {
+    const module = createWidget()
 
-    await expect(autoMountWidgets()).rejects.toThrow(
-      'Invalid JSON in data-widget-config for widget "calculator".',
-    )
+    registerWidget({
+      name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module,
+    })
+
+    document.body.innerHTML = `
+    <div data-widget="calculator" data-widget-config="{invalid}"></div>
+    <div data-widget="calculator"></div>
+  `
+
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const cleanups = await autoMountWidgets()
+
+    expect(module.mount).toHaveBeenCalledTimes(1)
+    expect(cleanups).toHaveLength(1)
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
+
+    consoleErrorSpy.mockRestore()
   })
 
-  it('throws when data-widget-config is not a JSON object', async () => {
-    document.body.innerHTML = `
-      <div data-widget="calculator" data-widget-config="[1,2,3]"></div>
-    `
+  it('skips widgets with non-object JSON configuration and continues mounting others', async () => {
+    const module = createWidget()
 
-    await expect(autoMountWidgets()).rejects.toThrow(
-      'The data-widget-config for widget "calculator" must be a JSON object.',
-    )
+    registerWidget({
+      name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module,
+    })
+
+    document.body.innerHTML = `
+    <div data-widget="calculator" data-widget-config="[1,2,3]"></div>
+    <div data-widget="calculator"></div>
+  `
+
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const cleanups = await autoMountWidgets()
+
+    expect(module.mount).toHaveBeenCalledTimes(1)
+    expect(cleanups).toHaveLength(1)
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
+
+    consoleErrorSpy.mockRestore()
   })
 })

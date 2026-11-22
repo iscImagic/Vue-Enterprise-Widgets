@@ -1,10 +1,14 @@
 import type { WidgetModule } from './widget-contract'
+import type { WidgetCompatibility } from './widget-manifest'
 
 export interface WidgetDefinition {
   name: string
+  version: string
   description?: string
   module: WidgetModule
   styles?: string[]
+  compatibility: WidgetCompatibility
+  allowedExternalOrigins?: string[]
 }
 
 const WidgetRegistry = new Map<string, WidgetDefinition>()

@@ -47,7 +47,10 @@ The architecture separates four responsibilities:
 - Isolate widget styles using Shadow DOM.
 - Load CSS resources through manifest configuration.
 - Validate widget registrations and handle mounting failures.
-- Provide automated tests for runtime behavior.
+- Version each internal widget independently and publish its bundle under that version.
+- Reject a widget whose runtime compatibility range does not match the current runtime.
+- Load widget resources only from the page origin or from an explicit allowlist.
+- Provide automated unit tests and Playwright tests for the demo page.
 - Establish a foundation for independent versioning and automated releases.
 
 ## Architecture
@@ -81,7 +84,7 @@ The architecture separates four responsibilities:
 
 The public contract defines how a widget is mounted and how its resources are released. The runtime does not need to know the framework used internally by a widget.
 
-Each widget is registered by name and loaded from its configured JavaScript entry.
+Each widget is registered by name and loaded from its configured JavaScript entry. Internal widgets are published at a versioned path, such as `/widgets/calculator/1.1.0/calculator.js`.
 
 The runtime creates an independent Shadow Root for each widget instance. Its CSS resources are loaded inside that root, helping prevent global styles from the host page or other widgets from affecting its internal elements.
 
@@ -164,31 +167,65 @@ Example:
   "widgets": [
     {
       "name": "calculator",
-      "description": "Calculator widget",
-      "entry": "/widgets/calculator.js"
+      "version": "1.1.0",
+      "description": "Calculadora de suma",
+      "entry": "/widgets/calculator/1.1.0/calculator.js",
+      "styles": ["/widgets/calculator/1.1.0/calculator.css"],
+      "compatibility": {
+        "runtime": "^1.0.0"
+      }
     },
     {
-      "name": "external-contact-widget",
-      "description": "External Vue contact form",
-      "entry": "/widgets/external-contact-widget.js",
-      "styles": ["/widgets/external-contact-widget.css"]
-    },
-    {
-      "name": "external-react-widget",
-      "description": "External React contact form",
-      "entry": "/widgets/external-react-widget.js"
+      "name": "vanilla-external-widget",
+      "version": "1.0.0",
+      "description": "External widget built with plain JavaScript",
+      "entry": "http://127.0.0.1:4174/vanilla-widget.js",
+      "compatibility": {
+        "runtime": "1.0.0"
+      }
     }
   ]
 }
 ```
 
-Each entry identifies a widget by its name and specifies the URL of its JavaScript bundle.
+Each entry identifies a widget by its name, its own SemVer version, and the URL of its JavaScript bundle. The catalog `version` at the top of the file is the manifest version. It is not the version of any individual widget.
+
+`compatibility.runtime` is a SemVer range. The runtime version is `1.0.0`. A widget is mounted only when that version satisfies the range. `^1.0.0` matches the current runtime. `^2.0.0` does not.
 
 The optional `styles` property declares CSS resources associated with a widget. These styles are loaded inside the widget's Shadow Root before mounting.
 
 Stylesheet loading is cached per Shadow Root to avoid unnecessary duplicate requests when a widget is mounted again in the same host element.
 
 The manifest is the integration point between independently built widgets and the central runtime.
+
+## Widget versioning
+
+Each internal widget owns its version in `src/widgets/<widget>/package.json`. The platform version in the root `package.json` stays independent.
+
+`npm run build:widget` does two things:
+
+1. Vite reads those package versions and writes each bundle to `public/widgets/<widget>/<version>/`.
+2. `npm run generate:manifest` copies the same version into `public/widgets/manifest.json` and rewrites that widget's `entry` and `styles` paths. It fails if a referenced file is missing.
+
+External widgets keep the version declared in their own project. Their manifest entries are maintained directly and are not overwritten by the generator.
+
+## Resource origins
+
+Widget script and stylesheet URLs must use `http:` or `https:`. A relative or same-origin URL is allowed. A different origin is allowed only when `registerWidgets` receives it in `allowedExternalOrigins`.
+
+```typescript
+await registerWidgets('/widgets/manifest.json', {
+  allowedExternalOrigins: ['http://127.0.0.1:4174'],
+})
+```
+
+If one widget fails to load, the runtime reports that widget and continues with the others. Only the widgets that loaded are registered.
+
+The local vanilla example lives in `external-widgets/vanilla-widget` and is served separately:
+
+```bash
+npm run dev:external
+```
 
 ## Shadow DOM and CSS Isolation
 
@@ -231,13 +268,16 @@ The runtime includes safeguards for common integration failures:
 
 - Rejects attempts to mount multiple widgets on the same element.
 - Rejects mounting when a widget is not registered.
+- Rejects mounting when the widget's runtime compatibility range does not match the current runtime.
+- Rejects widget script and stylesheet URLs that use a disallowed protocol or origin.
 - Creates an independent Shadow Root for each widget instance.
 - Loads declared CSS resources before mounting.
 - Cleans up the widget container when mounting fails.
 - Removes widget instances from mounted-widget tracking structures during cleanup.
 - Continues attempting to unmount other widgets when one widget fails.
 - Allows an element to be reused after a mounting failure or cleanup.
-- Includes unit tests for registration, mounting, configuration, and lifecycle behavior.
+- Includes unit tests for registration, mounting, configuration, compatibility, and lifecycle behavior.
+- Includes Playwright tests that load the demo, check style isolation, and unmount and remount the calculators.
 
 The current implementation supports explicit cleanup through the returned cleanup function and `unmountAllWidgets()`.
 
@@ -258,14 +298,20 @@ Vue-Enterprise-Widgets/
 ├── public/
 │   └── widgets/
 │       ├── manifest.json
-│       ├── calculator.js
-│       ├── contact-form.js
+│       ├── calculator/<version>/
+│       ├── contact-form/<version>/
 │       ├── external-contact-widget.js
 │       ├── external-contact-widget.css
 │       └── external-react-widget.js
+├── external-widgets/
+│   └── vanilla-widget/
+├── scripts/
+│   └── generate-widget-manifest.ts
 ├── src/
 │   ├── runtime/
 │   └── widgets/
+│       ├── calculator/package.json
+│       └── contact-form/package.json
 ├── widget-demo.html
 ├── vite.config.ts
 └── package.json
@@ -289,17 +335,18 @@ The exact project structure may evolve as distribution and deployment workflows 
 ### Testing and Code Quality
 
 - Vitest
+- Playwright
 - ESLint
 - Prettier
 - Husky
 - lint-staged
+- semver, for runtime compatibility ranges
 
 ### Future Evaluation
 
-- Playwright for end-to-end testing
 - Google Tag Manager integration
 - CI/CD and automated distribution
-- Independent widget versioning
+- Publishing each widget as an independently released package
 
 ## Development and Validation
 
@@ -308,11 +355,12 @@ Run the following commands from the central project root:
 ```bash
 npm run type-check
 npm run test:unit -- --run
+npm run test:e2e
 npm run build
 npm run build:widget
 ```
 
-These commands validate TypeScript, execute the unit tests, build the central application, and generate the configured widget bundles.
+These commands validate TypeScript, execute the unit tests, run the Playwright demo tests, build the central application, and generate the versioned widget bundles and their manifest entries.
 
 To run the local demonstration:
 
@@ -332,10 +380,11 @@ Each external widget project must also be built independently.
 4. Configure Vite to generate an ES module bundle.
 5. Generate the widget's CSS resources when required.
 6. Ensure framework dependencies are available to the bundle or host environment.
-7. Copy the generated JavaScript and CSS files into `public/widgets/` for the current local demonstration.
-8. Add the widget entry and optional styles to `manifest.json`.
-9. Add a matching `data-widget` element to the demo page.
-10. Verify mounting, interaction, style isolation, and cleanup in the browser.
+7. Copy the generated JavaScript and CSS files into `public/widgets/` for the current local demonstration, or serve them from an allowed origin.
+8. Add the widget entry, version, optional styles, and `compatibility.runtime` to `manifest.json`.
+9. If the bundle is served from another origin, pass that origin in `allowedExternalOrigins`.
+10. Add a matching `data-widget` element to the demo page.
+11. Verify mounting, interaction, style isolation, and cleanup in the browser.
 
 For the current local setup, the public contract package is built and packaged as a local `.tgz` archive before being installed into the external projects.
 
@@ -344,10 +393,10 @@ For the current local setup, the public contract package is built and packaged a
 The following capabilities remain outside the current implementation:
 
 - Automatic cleanup when a host page removes a widget container.
-- A complete independent publishing and versioning workflow for external bundles.
+- A complete publishing workflow that releases each external bundle on its own.
 - Automated deployment and distribution.
 - Production CMS integration validation.
-- Comprehensive end-to-end and performance testing.
+- End-to-end coverage beyond the local demo page, and performance testing.
 - Complete isolation of inherited CSS properties and custom properties.
 
 The current implementation demonstrates CSS loading and Shadow DOM isolation, but not every widget has a dedicated visual design yet.
@@ -363,17 +412,20 @@ The current implementation demonstrates CSS loading and Shadow DOM isolation, bu
 - [x] Add manifest-based CSS loading.
 - [x] Implement Shadow DOM-based style isolation.
 - [x] Support asynchronous widget mounting and stylesheet loading.
-- [ ] Add dedicated styles to all example widgets.
+- [x] Version internal widgets from their own `package.json` and write versioned bundles.
+- [x] Check each widget's runtime compatibility range before mounting.
+- [x] Restrict widget resource URLs to the page origin or an allowlist.
+- [x] Add Playwright tests for demo loading, style isolation, and calculator remounting.
+- [ ] Add dedicated styles to the remaining example widgets.
 - [ ] Implement automatic cleanup for removed DOM containers.
-- [ ] Improve external bundle publishing and versioning.
-- [ ] Add end-to-end integration tests.
+- [ ] Publish external bundles through an independent release workflow.
 - [ ] Evaluate CI/CD and automated deployments.
 - [ ] Validate integration with a real CMS environment.
 
 ## Status
 
-**Work in progress — cross-framework integration and Shadow DOM isolation demonstrated.**
+**Work in progress — versioned widgets, runtime compatibility, and demo end-to-end tests.**
 
-The current proof of concept successfully runs Vue and React widgets on the same page through a shared public contract and manifest. The runtime manages their lifecycle asynchronously and provides independent Shadow Roots for widget instances.
+The current proof of concept runs Vue, React, and a plain JavaScript widget through a shared contract and manifest. Internal widgets are built into versioned directories from their own `package.json`. The runtime checks compatibility before mounting, isolates styles with Shadow DOM, and loads remote resources only from allowed origins. Playwright covers the demo page.
 
-The next iterations will focus on consistent widget styling, lifecycle automation, distribution, and production readiness.
+The next iterations will focus on the remaining widget styles, lifecycle automation, independent publishing, and production readiness.

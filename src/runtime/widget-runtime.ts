@@ -59,9 +59,15 @@ export async function mountWidget(
       overlayRoot,
     })
 
+    let unmounted = false
+
     const mountedWidget: MountedWidget = {
       name,
       unmount: () => {
+        if (unmounted) return
+
+        unmounted = true
+
         try {
           instance.unmount()
         } finally {
@@ -86,6 +92,14 @@ export async function mountWidget(
 
 export function getMountedWidgets(): MountedWidget[] {
   return [...mountedWidgets]
+}
+
+export function isWidgetMounted(element: HTMLElement): boolean {
+  return mountedElements.has(element) || mountingElements.has(element)
+}
+
+export function unmountMountedWidget(element: HTMLElement): void {
+  mountedElements.get(element)?.unmount()
 }
 
 export function unmountAllWidgets(): void {

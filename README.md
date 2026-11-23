@@ -272,9 +272,7 @@ The runtime includes safeguards for common integration failures:
 - Includes unit tests for registration, mounting, configuration, compatibility, and lifecycle behavior.
 - Includes Playwright tests that load the demo, check style isolation, and unmount and remount the calculators.
 
-The current implementation supports explicit cleanup through the returned cleanup function and `unmountAllWidgets()`.
-
-**Automatic detection of DOM elements removed by the host page is not yet implemented.** Integrations that dynamically remove widget containers must currently manage cleanup explicitly.
+The current implementation supports explicit cleanup through the returned cleanup function and `unmountAllWidgets()`. `autoMountWidgets()` also watches the root it receives. A `[data-widget]` element added inside that root is mounted. A mounted element removed from the page is cleaned up. Calling `autoMountWidgets()` again does not mount an element that already hosts a widget. Explicit cleanup leaves the host in place and does not mount it again.
 
 ## Project Structure
 
@@ -387,7 +385,6 @@ For the current local setup, the public contract package is built and packaged a
 
 The following capabilities remain outside the current implementation:
 
-- Automatic cleanup when a host page removes a widget container.
 - A complete publishing workflow that releases each external bundle on its own.
 - Automated deployment and distribution.
 - Production CMS integration validation.

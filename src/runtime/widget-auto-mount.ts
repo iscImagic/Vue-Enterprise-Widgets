@@ -1,5 +1,5 @@
 import type { WidgetMountOptions } from './widget-contract'
-import { mountWidget } from './widget-runtime'
+import { isWidgetMounted, mountWidget, unmountMountedWidget } from './widget-runtime'
 
 function getWidgetOptions(element: HTMLElement): WidgetMountOptions {
   const rawConfig = element.dataset.widgetConfig
@@ -31,22 +31,93 @@ function getWidgetOptions(element: HTMLElement): WidgetMountOptions {
   return { config: config as Record<string, unknown> }
 }
 
+const observers = new WeakMap<ParentNode, MutationObserver>()
+
+function widgetHostsIn(node: Node): HTMLElement[] {
+  if (!(node instanceof HTMLElement)) return []
+
+  const hosts: HTMLElement[] = []
+
+  if (node.dataset.widget !== undefined) hosts.push(node)
+
+  hosts.push(...node.querySelectorAll<HTMLElement>('[data-widget]'))
+
+  return hosts
+}
+
+async function mountWidgetElement(
+  root: ParentNode,
+  element: HTMLElement,
+): Promise<(() => void) | undefined> {
+  const name = element.dataset.widget
+
+  if (!name || isWidgetMounted(element)) return
+
+  try {
+    const cleanup = await mountWidget(name, element, getWidgetOptions(element))
+
+    if (!root.contains(element)) {
+      cleanup()
+      return
+    }
+
+    return cleanup
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === 'An element cannot host more than one mounted widget.'
+    ) {
+      return
+    }
+
+    console.error(`Failed to mount widget "${name}":`, error)
+  }
+}
+
+function observeWidgetMounts(root: ParentNode) {
+  if (observers.has(root)) return
+
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.removedNodes) {
+        for (const element of widgetHostsIn(node)) {
+          try {
+            unmountMountedWidget(element)
+          } catch (error) {
+            console.error(`Failed to unmount widget "${element.dataset.widget}":`, error)
+          }
+        }
+      }
+    }
+
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        for (const element of widgetHostsIn(node)) {
+          void mountWidgetElement(root, element)
+        }
+      }
+    }
+  })
+
+  observer.observe(root, { childList: true, subtree: true })
+  observers.set(root, observer)
+}
+
+export function stopObservingWidgetMounts(root: ParentNode = document): void {
+  observers.get(root)?.disconnect()
+  observers.delete(root)
+}
+
 export async function autoMountWidgets(root: ParentNode = document): Promise<Array<() => void>> {
+  observeWidgetMounts(root)
+
   const elements = root.querySelectorAll<HTMLElement>('[data-widget]')
   const cleanups: Array<() => void> = []
 
   for (const element of elements) {
-    const name = element.dataset.widget
+    const cleanup = await mountWidgetElement(root, element)
 
-    if (!name) continue
-
-    try {
-      const cleanup = await mountWidget(name, element, getWidgetOptions(element))
-
-      cleanups.push(cleanup)
-    } catch (error) {
-      console.error(`Failed to mount widget "${name}":`, error)
-    }
+    if (cleanup) cleanups.push(cleanup)
   }
 
   return cleanups

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { autoMountWidgets } from './widget-auto-mount'
+import { autoMountWidgets, stopObservingWidgetMounts } from './widget-auto-mount'
 import { clearWidgetRegistry, registerWidget } from './widget-registry'
+import { unmountAllWidgets } from './widget-runtime'
 import type { WidgetInstance, WidgetModule } from './widget-contract'
 
 function createWidget(): WidgetModule {
@@ -18,6 +19,8 @@ describe('autoMountWidgets', () => {
   })
 
   afterEach(() => {
+    stopObservingWidgetMounts()
+    unmountAllWidgets()
     document.body.innerHTML = ''
   })
 
@@ -43,10 +46,12 @@ describe('autoMountWidgets', () => {
 
     expect(module.mount).toHaveBeenNthCalledWith(1, expect.any(HTMLElement), {
       config: { initialValue: 10 },
+      overlayRoot: expect.any(HTMLElement),
     })
 
     expect(module.mount).toHaveBeenNthCalledWith(2, expect.any(HTMLElement), {
       config: { initialValue: 100 },
+      overlayRoot: expect.any(HTMLElement),
     })
   })
 
@@ -111,6 +116,7 @@ describe('autoMountWidgets', () => {
         initialValue: 25,
         theme: 'dark',
       },
+      overlayRoot: expect.any(HTMLElement),
     })
   })
 
@@ -164,5 +170,127 @@ describe('autoMountWidgets', () => {
     expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
 
     consoleErrorSpy.mockRestore()
+  })
+
+  it('mounts a widget added inside the observed root', async () => {
+    const module = createWidget()
+
+    registerWidget({
+      name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module,
+    })
+
+    await autoMountWidgets()
+
+    const element = document.createElement('div')
+
+    element.dataset.widget = 'calculator'
+    element.dataset.widgetConfig = '{"initialValue":7}'
+    document.body.append(element)
+
+    await vi.waitFor(() => expect(module.mount).toHaveBeenCalledOnce())
+
+    const container = module.mount.mock.calls[0]?.[0]
+
+    expect(element.shadowRoot?.contains(container as Node)).toBe(true)
+    expect(module.mount).toHaveBeenCalledWith(expect.any(HTMLElement), {
+      config: { initialValue: 7 },
+      overlayRoot: expect.any(HTMLElement),
+    })
+  })
+
+  it('unmounts a widget when its host is removed', async () => {
+    const unmount = vi.fn<WidgetInstance['unmount']>()
+    const module: WidgetModule = {
+      mount: vi.fn<WidgetModule['mount']>(() => ({ unmount })),
+    }
+
+    registerWidget({
+      name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module,
+    })
+
+    document.body.innerHTML = '<section><div data-widget="calculator"></div></section>'
+
+    await autoMountWidgets()
+
+    document.querySelector('section')?.remove()
+
+    await vi.waitFor(() => expect(unmount).toHaveBeenCalledOnce())
+  })
+
+  it('does not mount an element again on a second scan', async () => {
+    const module = createWidget()
+
+    registerWidget({
+      name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module,
+    })
+
+    document.body.innerHTML = '<div data-widget="calculator"></div>'
+
+    const firstCleanups = await autoMountWidgets()
+    const secondCleanups = await autoMountWidgets()
+
+    expect(module.mount).toHaveBeenCalledOnce()
+    expect(firstCleanups).toHaveLength(1)
+    expect(secondCleanups).toEqual([])
+  })
+
+  it('keeps a widget unmounted after explicit cleanup while its host stays', async () => {
+    const module = createWidget()
+
+    registerWidget({
+      name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module,
+    })
+
+    document.body.innerHTML = '<div data-widget="calculator"></div>'
+
+    const [cleanup] = await autoMountWidgets()
+
+    cleanup?.()
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(module.mount).toHaveBeenCalledOnce()
+  })
+
+  it('releases a widget removed before its mount finishes', async () => {
+    const unmount = vi.fn<WidgetInstance['unmount']>()
+    const module: WidgetModule = {
+      mount: vi.fn<WidgetModule['mount']>(() => ({ unmount })),
+    }
+
+    registerWidget({
+      name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      styles: ['/widgets/slow.css'],
+      module,
+    })
+
+    document.body.innerHTML = '<div data-widget="calculator"></div>'
+
+    const pending = autoMountWidgets()
+    const host = document.querySelector<HTMLElement>('[data-widget]')
+
+    await vi.waitFor(() => expect(host?.shadowRoot?.querySelector('link')).not.toBeNull())
+
+    host?.remove()
+    host?.shadowRoot?.querySelector('link')?.dispatchEvent(new Event('load'))
+
+    await pending
+
+    expect(module.mount).toHaveBeenCalledOnce()
+    expect(unmount).toHaveBeenCalledOnce()
   })
 })

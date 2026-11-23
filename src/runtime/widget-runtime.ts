@@ -5,6 +5,7 @@ import { isRuntimeCompatible } from './runtime-compatibility'
 
 export interface MountedWidget {
   name: string
+  update?: (options: WidgetMountOptions) => void
   unmount: () => void
 }
 
@@ -63,6 +64,7 @@ export async function mountWidget(
 
     const mountedWidget: MountedWidget = {
       name,
+      update: instance.update ? (options) => instance.update?.(options) : undefined,
       unmount: () => {
         if (unmounted) return
 
@@ -96,6 +98,10 @@ export function getMountedWidgets(): MountedWidget[] {
 
 export function isWidgetMounted(element: HTMLElement): boolean {
   return mountedElements.has(element) || mountingElements.has(element)
+}
+
+export function updateMountedWidget(element: HTMLElement, options: WidgetMountOptions): void {
+  mountedElements.get(element)?.update?.(options)
 }
 
 export function unmountMountedWidget(element: HTMLElement): void {

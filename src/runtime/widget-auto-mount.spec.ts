@@ -21,6 +21,9 @@ describe('autoMountWidgets', () => {
   afterEach(() => {
     stopObservingWidgetMounts()
     unmountAllWidgets()
+    document.documentElement.lang = ''
+    document.documentElement.dir = ''
+    document.documentElement.removeAttribute('nonce')
     document.body.innerHTML = ''
   })
 
@@ -292,5 +295,118 @@ describe('autoMountWidgets', () => {
 
     expect(module.mount).toHaveBeenCalledOnce()
     expect(unmount).toHaveBeenCalledOnce()
+  })
+
+  it('passes locale, direction, and nonce from the host', async () => {
+    const module = createWidget()
+
+    registerWidget({
+      name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module,
+    })
+
+    document.documentElement.lang = 'fr'
+    document.documentElement.dir = 'rtl'
+    document.documentElement.setAttribute('nonce', 'document-nonce')
+    document.body.innerHTML =
+      '<div data-widget="calculator" lang="es" dir="ltr" nonce="host-nonce"></div>'
+
+    await autoMountWidgets()
+
+    expect(module.mount).toHaveBeenCalledWith(expect.any(HTMLElement), {
+      config: {},
+      locale: 'es',
+      dir: 'ltr',
+      nonce: 'host-nonce',
+      overlayRoot: expect.any(HTMLElement),
+    })
+  })
+
+  it('reads locale, direction, and nonce from the document when the host omits them', async () => {
+    const module = createWidget()
+
+    registerWidget({
+      name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module,
+    })
+
+    document.documentElement.lang = 'fr'
+    document.documentElement.dir = 'rtl'
+    document.documentElement.setAttribute('nonce', 'document-nonce')
+    document.body.innerHTML = '<div data-widget="calculator"></div>'
+
+    await autoMountWidgets()
+
+    expect(module.mount).toHaveBeenCalledWith(expect.any(HTMLElement), {
+      config: {},
+      locale: 'fr',
+      dir: 'rtl',
+      nonce: 'document-nonce',
+      overlayRoot: expect.any(HTMLElement),
+    })
+  })
+
+  it('updates a mounted widget when its host attributes change', async () => {
+    const update = vi.fn<NonNullable<WidgetInstance['update']>>()
+    const module: WidgetModule = {
+      mount: vi.fn<WidgetModule['mount']>(() => ({
+        update,
+        unmount: vi.fn<WidgetInstance['unmount']>(),
+      })),
+    }
+
+    registerWidget({
+      name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module,
+    })
+
+    document.body.innerHTML =
+      '<div data-widget="calculator" data-widget-config=\'{"initialValue":1}\' lang="es"></div>'
+
+    await autoMountWidgets()
+
+    const host = document.querySelector<HTMLElement>('[data-widget]')
+
+    host?.setAttribute('data-widget-config', '{"initialValue":9}')
+    host?.setAttribute('lang', 'en')
+
+    await vi.waitFor(() => {
+      expect(update).toHaveBeenCalled()
+      expect(update.mock.calls.at(-1)?.[0]).toMatchObject({
+        config: { initialValue: 9 },
+        locale: 'en',
+      })
+    })
+    expect(module.mount).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a widget mounted when it does not implement update', async () => {
+    const module = createWidget()
+
+    registerWidget({
+      name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '1.0.0' },
+      module,
+    })
+
+    document.body.innerHTML =
+      '<div data-widget="calculator" data-widget-config=\'{"initialValue":1}\'></div>'
+
+    await autoMountWidgets()
+
+    document
+      .querySelector<HTMLElement>('[data-widget]')
+      ?.setAttribute('data-widget-config', '{"initialValue":4}')
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(module.mount).toHaveBeenCalledOnce()
   })
 })

@@ -53,7 +53,7 @@ GitHub Actions, en cada push o pull request hacia `main` o `develop`, instala de
 
 ## Contrato compartido
 
-`packages/widget-contract` publica las interfaces `WidgetMountOptions`, `WidgetInstance` y `WidgetModule` para equipos que construyen widgets fuera de este repositorio. `src/runtime/widget-contract.ts` repite esas mismas interfaces y es el archivo que importan el runtime y los widgets de este repo. Un bundle compatible exporta `widgetModule` con `mount(element, options)` y devuelve `{ unmount() }`.
+`packages/widget-contract` publica las interfaces `WidgetMountOptions`, `WidgetInstance` y `WidgetModule` para equipos que construyen widgets fuera de este repositorio. `src/runtime/widget-contract.ts` repite esas mismas interfaces y es el archivo que importan el runtime y los widgets de este repo. Un bundle compatible exporta `widgetModule` con `mount(element, options)` y devuelve `{ unmount() }`. `update` es opcional y recibe idioma, dirección y nonce.
 
 ## Calidad
 

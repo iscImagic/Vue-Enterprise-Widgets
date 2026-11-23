@@ -1,7 +1,30 @@
-import type { WidgetMountOptions } from './widget-contract'
-import { isWidgetMounted, mountWidget, unmountMountedWidget } from './widget-runtime'
+import type { WidgetMountOptions, WidgetTextDirection } from './widget-contract'
+import {
+  isWidgetMounted,
+  mountWidget,
+  unmountMountedWidget,
+  updateMountedWidget,
+} from './widget-runtime'
+
+const watchedAttributes = ['data-widget-config', 'data-initial-value', 'lang', 'dir', 'nonce']
+
+function hostContext(element: HTMLElement): Pick<WidgetMountOptions, 'locale' | 'dir' | 'nonce'> {
+  const documentElement = element.ownerDocument.documentElement
+  const locale = element.lang || documentElement.lang || undefined
+  const dirValue = element.dir || documentElement.dir
+  const dir: WidgetTextDirection | undefined =
+    dirValue === 'ltr' || dirValue === 'rtl' || dirValue === 'auto' ? dirValue : undefined
+  const nonce = element.getAttribute('nonce') || documentElement.getAttribute('nonce') || undefined
+
+  return {
+    ...(locale ? { locale } : {}),
+    ...(dir ? { dir } : {}),
+    ...(nonce ? { nonce } : {}),
+  }
+}
 
 function getWidgetOptions(element: HTMLElement): WidgetMountOptions {
+  const context = hostContext(element)
   const rawConfig = element.dataset.widgetConfig
 
   if (rawConfig === undefined) {
@@ -9,6 +32,7 @@ function getWidgetOptions(element: HTMLElement): WidgetMountOptions {
 
     return {
       config: initialValue === undefined ? {} : { initialValue: Number(initialValue) },
+      ...context,
     }
   }
 
@@ -28,7 +52,7 @@ function getWidgetOptions(element: HTMLElement): WidgetMountOptions {
     )
   }
 
-  return { config: config as Record<string, unknown> }
+  return { config: config as Record<string, unknown>, ...context }
 }
 
 const observers = new WeakMap<ParentNode, MutationObserver>()
@@ -91,6 +115,17 @@ function observeWidgetMounts(root: ParentNode) {
     }
 
     for (const record of records) {
+      if (record.type !== 'attributes' || !(record.target instanceof HTMLElement)) continue
+      if (!isWidgetMounted(record.target)) continue
+
+      try {
+        updateMountedWidget(record.target, getWidgetOptions(record.target))
+      } catch (error) {
+        console.error(`Failed to update widget "${record.target.dataset.widget}":`, error)
+      }
+    }
+
+    for (const record of records) {
       for (const node of record.addedNodes) {
         for (const element of widgetHostsIn(node)) {
           void mountWidgetElement(root, element)
@@ -99,7 +134,12 @@ function observeWidgetMounts(root: ParentNode) {
     }
   })
 
-  observer.observe(root, { childList: true, subtree: true })
+  observer.observe(root, {
+    attributes: true,
+    attributeFilter: watchedAttributes,
+    childList: true,
+    subtree: true,
+  })
   observers.set(root, observer)
 }
 

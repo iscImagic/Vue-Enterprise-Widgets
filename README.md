@@ -108,9 +108,14 @@ Conceptually, a widget implements the following interface:
 export interface WidgetMountOptions {
   props?: Record<string, unknown>
   config?: Record<string, unknown>
+  locale?: string
+  dir?: 'ltr' | 'rtl' | 'auto'
+  nonce?: string
+  overlayRoot?: HTMLElement
 }
 
 export interface WidgetInstance {
+  update?(options: WidgetMountOptions): void
   unmount(): void
 }
 
@@ -132,6 +137,16 @@ Widget styles are loaded before the framework application is mounted.
 The widget releases its framework resources and removes its content. The runtime removes the widget from its mounted-widget registry, including when the widget's `unmount()` method throws.
 
 Widgets should not remove content owned by the host page or other widgets.
+
+**Update**
+
+`update` is optional. When `data-widget-config`, `data-initial-value`, `lang`, `dir`, or `nonce` changes on a mounted host, the runtime calls `update` with the current options. A widget that does not implement `update` keeps its current state. The runtime does not mount it again.
+
+`locale`, `dir`, and `nonce` come from the host element. When the host does not set one of them, the value comes from the document element.
+
+**Events**
+
+A widget notifies the host page with `emitWidgetEvent`. The event uses `bubbles: true` and `composed: true`, so it crosses the shadow root. The runtime does not listen to these events or dispatch them again.
 
 The public contract remains framework-agnostic and does not expose Shadow DOM implementation details to individual widget projects.
 

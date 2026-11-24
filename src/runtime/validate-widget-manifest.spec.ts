@@ -84,8 +84,61 @@ describe('validateWidgetManifest', () => {
     }
 
     expect(() => validateWidgetManifest(manifest)).toThrow(
-      'Duplicate widget name "calculator" in manifest.',
+      'Duplicate widget "calculator" version "1.0.0" in manifest.',
     )
+  })
+
+  it('accepts two versions of the same widget', () => {
+    const manifest: WidgetManifest = {
+      version: '1.0.0',
+      widgets: [
+        {
+          name: 'calculator',
+          version: '1.1.0',
+          entry: '/widgets/calculator/1.1.0/calculator.js',
+          compatibility: { runtime: '^1.0.0' },
+        },
+        {
+          name: 'calculator',
+          version: '1.2.0',
+          entry: '/widgets/calculator/1.2.0/calculator.js',
+          compatibility: { runtime: '^1.0.0' },
+        },
+      ],
+    }
+
+    expect(() => validateWidgetManifest(manifest)).not.toThrow()
+  })
+
+  it('rejects a widget without a runtime compatibility range', () => {
+    expect(() =>
+      validateWidgetManifest({
+        version: '1.0.0',
+        widgets: [
+          {
+            name: 'calculator',
+            version: '1.0.0',
+            entry: '/widgets/calculator.js',
+          },
+        ],
+      } as never),
+    ).toThrow('Widget "calculator" must define a valid SemVer runtime compatibility range.')
+  })
+
+  it('rejects a widget with an invalid runtime compatibility range', () => {
+    expect(() =>
+      validateWidgetManifest({
+        version: '1.0.0',
+        widgets: [
+          {
+            name: 'calculator',
+            version: '1.0.0',
+            entry: '/widgets/calculator.js',
+            compatibility: { runtime: 'latest' },
+          },
+        ],
+      } as never),
+    ).toThrow('Widget "calculator" must define a valid SemVer runtime compatibility range.')
   })
 
   it('rejects a null manifest', () => {

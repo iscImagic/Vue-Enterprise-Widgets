@@ -424,4 +424,54 @@ describe('autoMountWidgets', () => {
 
     expect(module.mount).toHaveBeenCalledOnce()
   })
+
+  it('mounts the requested version and the highest compatible version', async () => {
+    const older = createWidget()
+    const newer = createWidget()
+    const incompatible = createWidget()
+
+    registerWidget({
+      name: 'calculator',
+      version: '1.0.0',
+      compatibility: { runtime: '^1.0.0' },
+      module: older,
+    })
+
+    registerWidget({
+      name: 'calculator',
+      version: '1.2.0',
+      compatibility: { runtime: '^1.0.0' },
+      module: newer,
+    })
+
+    registerWidget({
+      name: 'calculator',
+      version: '2.0.0',
+      compatibility: { runtime: '^2.0.0' },
+      module: incompatible,
+    })
+
+    document.body.innerHTML = `
+      <div id="latest" data-widget="calculator"></div>
+      <div id="pinned" data-widget="calculator" data-widget-version="1.0.0"></div>
+      <div id="missing" data-widget="calculator" data-widget-version="9.9.9"></div>
+    `
+
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const cleanups = await autoMountWidgets()
+
+    expect(newer.mount).toHaveBeenCalledOnce()
+    expect(older.mount).toHaveBeenCalledOnce()
+    expect(incompatible.mount).not.toHaveBeenCalled()
+    expect(cleanups).toHaveLength(2)
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      'Failed to mount widget "calculator":',
+      expect.objectContaining({
+        message: 'Widget "calculator" version "9.9.9" is not registered.',
+      }),
+    )
+
+    consoleErrorSpy.mockRestore()
+  })
 })

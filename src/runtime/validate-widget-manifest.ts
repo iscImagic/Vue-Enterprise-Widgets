@@ -1,3 +1,4 @@
+import { validRange } from 'semver'
 import type { WidgetManifest } from './widget-manifest'
 
 function isValidSemVer(version: unknown): boolean {
@@ -56,10 +57,23 @@ export function validateWidgetManifest(manifest: WidgetManifest): void {
       }
     }
 
-    if (registeredNames.has(widget.name)) {
-      throw new Error(`Duplicate widget name "${widget.name}" in manifest.`)
+    if (
+      typeof widget.compatibility !== 'object' ||
+      widget.compatibility === null ||
+      Array.isArray(widget.compatibility) ||
+      !validRange(widget.compatibility.runtime)
+    ) {
+      throw new Error(
+        `Widget "${widget.name}" must define a valid SemVer runtime compatibility range.`,
+      )
     }
 
-    registeredNames.add(widget.name)
+    const registrationKey = `${widget.name}@${widget.version}`
+
+    if (registeredNames.has(registrationKey)) {
+      throw new Error(`Duplicate widget "${widget.name}" version "${widget.version}" in manifest.`)
+    }
+
+    registeredNames.add(registrationKey)
   }
 }

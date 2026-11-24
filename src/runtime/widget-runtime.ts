@@ -22,9 +22,14 @@ export async function mountWidget(
     throw new Error('An element cannot host more than one mounted widget.')
   }
 
-  const definition = getWidgetDefinition(name)
+  const requestedVersion = element.dataset.widgetVersion?.trim() || undefined
+  const definition = getWidgetDefinition(name, requestedVersion)
 
   if (!definition) {
+    if (requestedVersion) {
+      throw new Error(`Widget "${name}" version "${requestedVersion}" is not registered.`)
+    }
+
     throw new Error(`Widget "${name}" is not registered.`)
   }
 

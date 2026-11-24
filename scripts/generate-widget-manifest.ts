@@ -53,10 +53,17 @@ async function updateInternalWidgets(manifest: WidgetManifest) {
   for (const widgetName of internalWidgets) {
     const packageUrl = new URL(`../src/widgets/${widgetName}/package.json`, import.meta.url)
     const widgetPackage: WidgetPackage = JSON.parse(await readFile(packageUrl, 'utf-8'))
-    const widget = manifest.widgets.find((entry) => entry.name === widgetName)
+    const matches = manifest.widgets.filter((entry) => entry.name === widgetName)
+    const widget =
+      matches.find((entry) => entry.version === widgetPackage.version) ??
+      (matches.length === 1 ? matches[0] : undefined)
 
     if (!widget) {
-      throw new Error(`Widget "${widgetName}" not found in manifest.`)
+      throw new Error(
+        matches.length === 0
+          ? `Widget "${widgetName}" not found in manifest.`
+          : `Widget "${widgetName}" has multiple manifest entries. Keep one at version ${widgetPackage.version}.`,
+      )
     }
 
     widget.version = widgetPackage.version

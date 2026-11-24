@@ -36,7 +36,7 @@ flowchart TD
 
 En local, un commit pasa por Husky: commitlint revisa el mensaje, y lint-staged ejecuta ESLint y Prettier sobre los archivos preparados. `npm run lint` corre Oxlint y después ESLint. `npm run build` type-checkea con vue-tsc y luego Vite empaqueta la aplicación. `npm run build:widget` usa el mismo Vite, en modo librería, para emitir `calculator.js` y `contact-form.js` en `public/widgets`. Esos archivos, más los bundles externos, los carga el runtime en el navegador con `import()`.
 
-GitHub Actions, en cada push o pull request hacia `main` o `develop`, instala dependencias, ejecuta el lint y construye la aplicación.
+GitHub Actions, en cada push o pull request hacia `main` o `develop`, instala dependencias, ejecuta el lint, las pruebas de unidad, `build:widget`, el build de la aplicación y Playwright en Chromium.
 
 ## Aplicación y widgets
 
@@ -64,7 +64,7 @@ GitHub Actions, en cada push o pull request hacia `main` o `develop`, instala de
 | Prettier              | Formatea el código. `eslint-config-prettier` impide que ESLint discuta el formato.                                                                      |
 | vue-tsc               | Comprueba los tipos de los componentes Vue antes del build de la aplicación.                                                                            |
 | Vitest                | Pruebas unitarias del runtime y de `App.vue`, en jsdom. `@vue/test-utils` monta el componente de la anfitriona.                                         |
-| Playwright            | Pruebas de extremo a extremo del flujo en el navegador. El workflow actual de CI no las ejecuta.                                                        |
+| Playwright            | Pruebas de extremo a extremo del flujo en el navegador. El workflow de CI las ejecuta en Chromium.                                                      |
 | Husky y lint-staged   | Enganchan lint y formato al commit.                                                                                                                     |
 | commitlint            | Exige mensajes Conventional Commits, con líneas de cuerpo de hasta 100 caracteres.                                                                      |
 | npm-run-all2          | Encadena los scripts `lint:*` y paraleliza el type-check con el build.                                                                                  |

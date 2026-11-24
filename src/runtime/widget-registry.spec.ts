@@ -56,7 +56,7 @@ describe('widget registry', () => {
         compatibility: { runtime: '1.0.0' },
         module: mockWidgetModule,
       })
-    }).toThrow('Widget with name "test-duplicate" is already registered.')
+    }).toThrow('Widget "test-duplicate" version "1.0.0" is already registered.')
   })
 
   it('lists registered widgets', () => {
@@ -109,7 +109,7 @@ describe('widget registry', () => {
           module: mockWidgetModule,
         },
       ]),
-    ).toThrow('Widget with name "calculator" is duplicated in the batch.')
+    ).toThrow('Widget "calculator" version "1.0.0" is duplicated in the batch.')
 
     expect(getRegisteredWidgets()).toEqual(initialWidgets)
   })
@@ -137,7 +137,7 @@ describe('widget registry', () => {
           module: mockWidgetModule,
         },
       ]),
-    ).toThrow('Widget with name "calculator" is already registered.')
+    ).toThrow('Widget "calculator" version "1.0.0" is already registered.')
 
     expect(getRegisteredWidgets().map((widget) => widget.name)).toEqual(['calculator'])
   })
@@ -189,7 +189,7 @@ describe('widget registry', () => {
         compatibility: { runtime: '1.0.0' },
         module: mockWidgetModule,
       })
-    }).toThrow('Widget with name "calculator" is already registered.')
+    }).toThrow('Widget "calculator" version "1.0.0" is already registered.')
   })
 
   it('rejects duplicate names with surrounding whitespace in a batch', () => {
@@ -208,8 +208,35 @@ describe('widget registry', () => {
           module: mockWidgetModule,
         },
       ])
-    }).toThrow('Widget with name "calculator" is duplicated in the batch.')
+    }).toThrow('Widget "calculator" version "1.0.0" is duplicated in the batch.')
 
     expect(getRegisteredWidgets()).toEqual([])
+  })
+
+  it('keeps two versions and returns the highest compatible one', () => {
+    registerWidget({
+      name: 'calculator',
+      version: '1.1.0',
+      compatibility: { runtime: '^1.0.0' },
+      module: mockWidgetModule,
+    })
+
+    registerWidget({
+      name: 'calculator',
+      version: '2.0.0',
+      compatibility: { runtime: '^2.0.0' },
+      module: mockWidgetModule,
+    })
+
+    registerWidget({
+      name: 'calculator',
+      version: '1.2.0',
+      compatibility: { runtime: '^1.0.0' },
+      module: mockWidgetModule,
+    })
+
+    expect(getWidgetDefinition('calculator')?.version).toBe('1.2.0')
+    expect(getWidgetDefinition('calculator', '2.0.0')?.version).toBe('2.0.0')
+    expect(getWidgetDefinition('calculator', '9.9.9')).toBeUndefined()
   })
 })

@@ -196,7 +196,9 @@ Example of a deployed entry:
 
 Each entry identifies a widget by its name, its own SemVer version, and the URL of its JavaScript bundle. The catalog `version` at the top of the file is the manifest version. It is not the version of any individual widget.
 
-`compatibility.runtime` is a SemVer range. The runtime version is `1.0.0`. A widget is mounted only when that version satisfies the range. `^1.0.0` matches the current runtime. `^2.0.0` does not.
+`compatibility.runtime` is a required SemVer range. The manifest is rejected when it is missing or is not a valid range. The runtime version is `1.0.0`. A widget is mounted only when that version satisfies the range. `^1.0.0` matches the current runtime. `^2.0.0` does not.
+
+The same widget name can appear more than once when each entry has a different version. `data-widget` selects the name. `data-widget-version` selects an exact version. Without that attribute, the runtime mounts the highest version compatible with the current runtime.
 
 The optional `styles` property declares CSS resources associated with a widget. These styles are loaded inside the widget's Shadow Root before mounting.
 
@@ -262,7 +264,7 @@ Example:
 <div data-widget="external-react-widget" data-widget-config='{"theme":"dark"}'></div>
 ```
 
-The widget name must match an entry in the manifest and the runtime's registered widget definitions.
+The widget name must match an entry in the manifest and the runtime's registered widget definitions. `data-widget-version` is optional and requests one exact version of that name.
 
 Configuration can be supplied through HTML data attributes or as a JSON object in `data-widget-config`.
 

@@ -217,7 +217,7 @@ External widgets keep the version declared in their own project. Their manifest 
 
 ## Resource origins
 
-Widget script and stylesheet URLs must use `http:` or `https:`. A relative or same-origin URL is allowed. A different origin is allowed only when `registerWidgets` receives it in `allowedExternalOrigins`.
+Widget script and stylesheet URLs must use `http:` or `https:`. A relative or same-origin URL is allowed. A different origin is allowed only when `registerWidgets` receives it in `allowedExternalOrigins`. Stylesheet files are read with `fetch`, so another origin must allow this page to read the file.
 
 ```typescript
 await registerWidgets('/demo/manifest.json', {
@@ -246,9 +246,9 @@ This provides several benefits:
 - Each widget can maintain its own CSS resources.
 - Different frameworks can coexist without sharing a global styling scope.
 
-Each widget receives a container inside its Shadow Root. Its CSS files are loaded into that root through the manifest's `styles` property.
+Each widget receives a container inside its Shadow Root. Each CSS file in the manifest is fetched once. The runtime adopts that same `CSSStyleSheet` in every instance that uses it. `@font-face` rules from those files are adopted on the document, because a shadow root does not apply them. A stylesheet served from another origin must allow this page to read it.
 
-Shadow DOM does not prevent inherited properties or CSS custom properties from passing through the host element. Therefore, it provides style isolation, but not a complete separation of every possible styling influence.
+The runtime resets `color`, `font`, and `line-height` on the shadow host so the page does not paint the widget. Custom properties still pass through the host element.
 
 ## Automatic Mounting and Configuration
 

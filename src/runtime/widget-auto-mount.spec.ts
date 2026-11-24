@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { autoMountWidgets, stopObservingWidgetMounts } from './widget-auto-mount'
+import { loadWidgetStyles } from './load-widget-styles'
 import { clearWidgetRegistry, registerWidget } from './widget-registry'
 import { unmountAllWidgets } from './widget-runtime'
 import type { WidgetInstance, WidgetModule } from './widget-contract'
+
+vi.mock('./load-widget-styles', () => ({
+  loadWidgetStyles: vi.fn(() => Promise.resolve()),
+}))
 
 function createWidget(): WidgetModule {
   return {
@@ -25,6 +30,8 @@ describe('autoMountWidgets', () => {
     document.documentElement.dir = ''
     document.documentElement.removeAttribute('nonce')
     document.body.innerHTML = ''
+    vi.mocked(loadWidgetStyles).mockReset()
+    vi.mocked(loadWidgetStyles).mockImplementation(() => Promise.resolve())
   })
 
   it('mounts every element with data-widget', async () => {
@@ -277,19 +284,27 @@ describe('autoMountWidgets', () => {
       name: 'calculator',
       version: '1.0.0',
       compatibility: { runtime: '1.0.0' },
-      styles: ['/widgets/slow.css'],
       module,
     })
+
+    let releaseStyles: () => void = () => {}
+
+    vi.mocked(loadWidgetStyles).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseStyles = () => resolve()
+        }),
+    )
 
     document.body.innerHTML = '<div data-widget="calculator"></div>'
 
     const pending = autoMountWidgets()
     const host = document.querySelector<HTMLElement>('[data-widget]')
 
-    await vi.waitFor(() => expect(host?.shadowRoot?.querySelector('link')).not.toBeNull())
+    await vi.waitFor(() => expect(loadWidgetStyles).toHaveBeenCalled())
 
     host?.remove()
-    host?.shadowRoot?.querySelector('link')?.dispatchEvent(new Event('load'))
+    releaseStyles()
 
     await pending
 

@@ -272,6 +272,8 @@ Invalid JSON and non-object JSON configurations are rejected.
 
 The automatic mounting process is asynchronous because widget bundles and their CSS resources must be loaded before mounting.
 
+`cms-host.html` has the shape of a CMS template: page content, one content slot, the runtime script, and `/widgets/manifest.json`. It does not start the Vue application. The slot already contains a `data-widget` element. Removing that element is how the template drops the block, and the runtime cleans the widget up. Putting the element back mounts it again. This page stands in for a template. It is not a Sitefinity or WordPress installation.
+
 ## Error Handling and Lifecycle Management
 
 The runtime includes safeguards for common integration failures:
@@ -287,7 +289,7 @@ The runtime includes safeguards for common integration failures:
 - Continues attempting to unmount other widgets when one widget fails.
 - Allows an element to be reused after a mounting failure or cleanup.
 - Includes unit tests for registration, mounting, configuration, compatibility, and lifecycle behavior.
-- Includes Playwright tests that load the demo, check style isolation, and unmount and remount the calculators.
+- Includes Playwright tests that load the demo, check style isolation, unmount and remount the calculators, and exercise the CMS template stand-in.
 
 The current implementation supports explicit cleanup through the returned cleanup function and `unmountAllWidgets()`. `autoMountWidgets()` also watches the root it receives. A `[data-widget]` element added inside that root is mounted. A mounted element removed from the page is cleaned up. Calling `autoMountWidgets()` again does not mount an element that already hosts a widget. Explicit cleanup leaves the host in place and does not mount it again.
 
@@ -322,6 +324,7 @@ Vue-Enterprise-Widgets/
 │   └── widgets/
 │       ├── calculator/package.json
 │       └── contact-form/package.json
+├── cms-host.html
 ├── widget-demo.html
 ├── vite.config.ts
 └── package.json
@@ -378,7 +381,7 @@ To run the local demonstration:
 npm run dev
 ```
 
-Open `widget-demo.html` using the local Vite development server.
+Open `widget-demo.html` using the local Vite development server. Open `cms-host.html` to see the same runtime inside a static template.
 
 Each external widget project must also be built independently.
 

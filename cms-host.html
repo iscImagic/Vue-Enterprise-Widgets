@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Página del CMS</title>
+    <style>
+      body {
+        color: rgb(255, 0, 0);
+        font-family: Papyrus, fantasy;
+        line-height: 4;
+      }
+
+      button {
+        background: red;
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p>Plantilla del CMS</p>
+    </header>
+
+    <article>
+      <h1>Nota publicada</h1>
+      <p>El contenido de la página rodea al widget.</p>
+      <div id="content-slot">
+        <div data-widget="calculator" data-widget-config='{"initialValue":2}'></div>
+      </div>
+    </article>
+
+    <p>
+      <button id="insert-widget" type="button">Insertar widget</button>
+      <button id="remove-widget" type="button">Quitar widget</button>
+    </p>
+
+    <script type="module">
+      import { registerWidgets } from './src/runtime/register-widgets.ts'
+      import { autoMountWidgets } from './src/runtime/widget-auto-mount.ts'
+
+      const slot = document.querySelector('#content-slot')
+      const insertButton = document.querySelector('#insert-widget')
+      const removeButton = document.querySelector('#remove-widget')
+
+      insertButton.addEventListener('click', () => {
+        if (slot.querySelector('[data-widget]')) return
+
+        const host = document.createElement('div')
+
+        host.dataset.widget = 'calculator'
+        host.dataset.widgetConfig = '{"initialValue":2}'
+        slot.append(host)
+      })
+
+      removeButton.addEventListener('click', () => {
+        slot.querySelector('[data-widget]')?.remove()
+      })
+
+      await registerWidgets('/widgets/manifest.json')
+      await autoMountWidgets()
+    </script>
+  </body>
+</html>

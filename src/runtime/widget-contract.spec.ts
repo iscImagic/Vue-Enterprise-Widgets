@@ -9,7 +9,7 @@ describe('emitWidgetEvent', () => {
   it('crosses the shadow root with a bubbling composed event', () => {
     const host = document.createElement('div')
     const source = document.createElement('button')
-    const heard = vi.fn()
+    const heard = vi.fn<EventListener>()
 
     document.body.append(host)
     host.attachShadow({ mode: 'open' }).append(source)

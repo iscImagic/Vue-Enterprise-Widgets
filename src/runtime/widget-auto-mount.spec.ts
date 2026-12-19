@@ -6,7 +6,7 @@ import { unmountAllWidgets } from './widget-runtime'
 import type { WidgetInstance, WidgetModule } from './widget-contract'
 
 vi.mock('./load-widget-styles', () => ({
-  loadWidgetStyles: vi.fn(() => Promise.resolve()),
+  loadWidgetStyles: vi.fn<typeof loadWidgetStyles>(() => Promise.resolve()),
 }))
 
 function createWidget(): WidgetModule {
@@ -202,7 +202,7 @@ describe('autoMountWidgets', () => {
 
     await vi.waitFor(() => expect(module.mount).toHaveBeenCalledOnce())
 
-    const container = module.mount.mock.calls[0]?.[0]
+    const container = vi.mocked(module.mount).mock.calls[0]?.[0]
 
     expect(element.shadowRoot?.contains(container as Node)).toBe(true)
     expect(module.mount).toHaveBeenCalledWith(expect.any(HTMLElement), {

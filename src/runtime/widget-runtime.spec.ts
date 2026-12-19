@@ -368,7 +368,7 @@ describe('widget runtime', () => {
 
   it('rejects mounting a widget with an incompatible runtime version', async () => {
     const mount = vi.fn<WidgetModule['mount']>(() => ({
-      unmount: vi.fn(),
+      unmount: vi.fn<WidgetInstance['unmount']>(),
     }))
 
     const { registerWidget: register } = await import('./widget-registry')
@@ -395,11 +395,11 @@ describe('widget runtime', () => {
 
   it('allows mounting a compatible widget after an incompatible attempt', async () => {
     const incompatibleMount = vi.fn<WidgetModule['mount']>(() => ({
-      unmount: vi.fn(),
+      unmount: vi.fn<WidgetInstance['unmount']>(),
     }))
 
     const compatibleMount = vi.fn<WidgetModule['mount']>(() => ({
-      unmount: vi.fn(),
+      unmount: vi.fn<WidgetInstance['unmount']>(),
     }))
 
     const { registerWidget: register } = await import('./widget-registry')
@@ -421,7 +421,9 @@ describe('widget runtime', () => {
 
     const element = document.createElement('div')
 
-    await expect(mountRuntimeWidget('runtime-incompatible-widget', element)).rejects.toThrow()
+    await expect(mountRuntimeWidget('runtime-incompatible-widget', element)).rejects.toThrow(
+      'Widget "runtime-incompatible-widget" requires runtime "^2.0.0"',
+    )
 
     const cleanup = await mountRuntimeWidget('runtime-compatible-widget', element)
 
@@ -465,7 +467,15 @@ describe('widget runtime', () => {
     const allowedExternalOrigins = ['https://cdn.example.com']
     const styles = ['https://cdn.example.com/widgets/test.css']
 
-    const loadWidgetStylesMock = vi.fn().mockResolvedValue(undefined)
+    const loadWidgetStylesMock = vi
+      .fn<
+        (
+          styles: string[],
+          shadowRoot: ShadowRoot,
+          allowedExternalOrigins?: string[],
+        ) => Promise<void>
+      >()
+      .mockResolvedValue(undefined)
 
     vi.doMock('./load-widget-styles', () => ({
       loadWidgetStyles: loadWidgetStylesMock,

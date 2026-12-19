@@ -3,11 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "src/widgets/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "run-p type-check \"build-only {@}\" --",
     "build:widget": "jiti scripts/build-widgets.ts && npm run generate:manifest",
     "generate:manifest": "jiti scripts/generate-widget-manifest.ts",
+    "publish:manifest": "jiti scripts/publish-widget-manifest.ts",
+    "release:development": "npm run build:widget && npm run publish:manifest && npx --yes netlify-cli deploy --prod --dir=dist/release --site=$NETLIFY_SITE_ID",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
     "dev:external": "vite --config external-widgets/vanilla-widget/vite.config.ts",
     "preview": "vite preview",
     "test:unit": "vitest",
@@ -29,6 +37,7 @@
     "vue-router": "^5.3.1"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "@commitlint/cli": "^21.2.3",
     "@commitlint/config-conventional": "^21.2.3",
     "@playwright/test": "^1.63.0",

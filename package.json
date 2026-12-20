@@ -13,7 +13,7 @@
     "build:widget": "jiti scripts/build-widgets.ts && npm run generate:manifest",
     "generate:manifest": "jiti scripts/generate-widget-manifest.ts",
     "publish:manifest": "jiti scripts/publish-widget-manifest.ts",
-    "release:development": "npm run build:widget && npm run publish:manifest && npx --yes netlify-cli deploy --prod --dir=dist/release --site=$NETLIFY_SITE_ID --filter vue-enterprise-widgets",
+    "release:development": "npm run build:widget && npm run publish:manifest && npx --yes netlify-cli deploy --prod --no-build --cwd dist/release --dir . --site=$NETLIFY_SITE_ID",
     "changeset": "changeset",
     "version-packages": "changeset version",
     "dev:external": "vite --config external-widgets/vanilla-widget/vite.config.ts",

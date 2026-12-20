@@ -3,6 +3,7 @@ import {
   publishWidgetManifest,
   publishedResourceUrl,
   readLocalReleaseEnv,
+  RELEASE_CORS_HEADERS,
   resolveReleaseBaseUrl,
   type WidgetManifest,
 } from './publish-widget-manifest'
@@ -62,5 +63,9 @@ describe('publishWidgetManifest', () => {
     expect(() => publishedResourceUrl('/widgets/calculator.js', 'file:///tmp')).toThrow(
       'Release base URL must use http or https: file:///tmp',
     )
+  })
+
+  it('allows a CMS on another origin to read the published runtime and widgets', () => {
+    expect(RELEASE_CORS_HEADERS).toContain('Access-Control-Allow-Origin: *')
   })
 })

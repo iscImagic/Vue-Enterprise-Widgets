@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, cp, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 export interface WidgetManifestEntry {
@@ -61,6 +61,10 @@ export function resolveReleaseBaseUrl(baseUrl: string | undefined, envUrl: strin
   return value
 }
 
+export const RELEASE_CORS_HEADERS = `/*
+  Access-Control-Allow-Origin: *
+`
+
 export function readLocalReleaseEnv(contents: string): string | undefined {
   for (const line of contents.split(/\r?\n/)) {
     const trimmed = line.trim()
@@ -94,10 +98,20 @@ async function writePublishedManifest() {
     process.env.NETLIFY_BASE_URL || (await localReleaseBaseUrl()),
   )
   const source = resolve(readOption('--source') ?? 'public/widgets')
-  const destination = resolve(readOption('--out') ?? 'dist/release', 'widgets')
+  const runtimeSource = resolve(readOption('--runtime') ?? 'public/runtime')
+  const releaseRoot = resolve(readOption('--out') ?? 'dist/release')
+  const destination = resolve(releaseRoot, 'widgets')
+  const runtimeDestination = resolve(releaseRoot, 'runtime')
+  const runtimeBundle = resolve(runtimeSource, 'cms-runtime.js')
   const manifest = JSON.parse(
     await readFile(resolve(source, 'manifest.json'), 'utf-8'),
   ) as WidgetManifest
+
+  try {
+    await access(runtimeBundle)
+  } catch {
+    throw new Error(`Runtime bundle is missing: ${runtimeBundle}. Run npm run build:widget.`)
+  }
 
   await mkdir(destination, { recursive: true })
   await cp(source, destination, { recursive: true, force: true })
@@ -105,6 +119,10 @@ async function writePublishedManifest() {
     resolve(destination, 'manifest.json'),
     `${JSON.stringify(publishWidgetManifest(manifest, baseUrl), null, 2)}\n`,
   )
+
+  await mkdir(runtimeDestination, { recursive: true })
+  await cp(runtimeSource, runtimeDestination, { recursive: true, force: true })
+  await writeFile(resolve(releaseRoot, '_headers'), RELEASE_CORS_HEADERS)
 
   console.log('Published widget manifest.')
 }

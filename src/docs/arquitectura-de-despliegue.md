@@ -41,7 +41,7 @@ flowchart TD
   prod --> cms
 ```
 
-Development se publica al mezclar el pull request de versión. QA y Production se publican a mano, con el mismo artefacto. En cada publicación se escribe el manifiesto de ese sitio con su URL base.
+Development se publica al mezclar el pull request de versión, o en el push a `main` cuando no quedan changesets. QA y Production se publican a mano, con el mismo artefacto. En cada publicación se escribe el manifiesto de ese sitio con su URL base y se incluye el runtime compilado.
 
 ## Sitios
 
@@ -74,14 +74,15 @@ Haz estos pasos antes de pedir la implementación. Anota las tres URL: el códig
    4. Integras `develop` en `main`. Changesets abre otro pull request que sube la versión en `src/widgets/<widget>/package.json`.
    5. Revisas ese pull request de versión y lo mezclas. Ahí se construye el artefacto y se publica Development.
    6. Cuando QA deba recibirlo, publicas a mano el mismo artefacto en el sitio de QA. Repites el gesto para Production.
-   7. En el CMS de ese ambiente apuntas el runtime al manifiesto de esa URL de Netlify y agregas ese origen a `allowedExternalOrigins`. El HTML del widget sigue siendo `data-widget="calculator"`. Si hace falta fijar una versión, usas `data-widget-version`.
+   7. En el CMS de ese ambiente importas `https://widgets.example.com/runtime/cms-runtime.js`, apuntas `registerWidgets` al manifiesto de esa URL y agregas ese origen a `allowedExternalOrigins`. El HTML del widget sigue siendo `data-widget="calculator"`. Si hace falta fijar una versión, usas `data-widget-version`.
 
 ## Lo que ya hace el código
 
 - `.changeset/config.json` versiona los paquetes de `src/widgets` y `packages`. La versión de la aplicación, en el `package.json` de la raíz, no entra en ese release.
 - Un pull request hacia `develop` o `main` ejecuta `changeset status`. Si cambió un widget y no hay changeset, el workflow falla. El pull request de versión, en la rama `changeset-release/main`, no pasa por esa validación.
-- `npm run publish:manifest` copia `public/widgets` a `dist/release/widgets` y reescribe el manifiesto con `NETLIFY_BASE_URL`. No modifica `public/widgets/manifest.json`. En local lee esa variable desde `.env.release.local`.
-- El push a `main` abre el pull request de versión cuando hay changesets. Cuando ese pull request se mezcla, el workflow construye los widgets, escribe el manifiesto de Development y lo publica en Netlify.
+- `npm run build:widget` también genera `public/runtime/cms-runtime.js`. Ese archivo exporta `registerWidgets` y `autoMountWidgets` para que el CMS no importe TypeScript.
+- `npm run publish:manifest` copia `public/widgets` a `dist/release/widgets`, copia el runtime a `dist/release/runtime` y reescribe el manifiesto con `NETLIFY_BASE_URL`. También escribe `_headers` para que otro origen pueda leer el runtime, el manifiesto y los widgets. No modifica `public/widgets/manifest.json`. En local lee esa variable desde `.env.release.local`.
+- El push a `main` publica Development cuando no quedan changesets. Un changeset vacío no abre el pull request de versión y tampoco publica.
 - QA y Production se publican a mano con el workflow **Deploy widget release**, eligiendo el ambiente. Ese workflow usa el commit de `main` que se seleccione al lanzarlo. El deploy usa `--cwd dist/release` porque Netlify solo detecta los paquetes de los widgets y del contrato, no el `package.json` de la raíz. `--no-build` publica el artefacto ya construido.
 
 ## Lo que falta en GitHub y Netlify

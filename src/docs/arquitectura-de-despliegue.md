@@ -82,7 +82,7 @@ Haz estos pasos antes de pedir la implementación. Anota las tres URL: el códig
 - Un pull request hacia `develop` o `main` ejecuta `changeset status`. Si cambió un widget y no hay changeset, el workflow falla. El pull request de versión, en la rama `changeset-release/main`, no pasa por esa validación.
 - `npm run publish:manifest` copia `public/widgets` a `dist/release/widgets` y reescribe el manifiesto con `NETLIFY_BASE_URL`. No modifica `public/widgets/manifest.json`. En local lee esa variable desde `.env.release.local`.
 - El push a `main` abre el pull request de versión cuando hay changesets. Cuando ese pull request se mezcla, el workflow construye los widgets, escribe el manifiesto de Development y lo publica en Netlify.
-- QA y Production se publican a mano con el workflow **Deploy widget release**, eligiendo el ambiente. Ese workflow usa el commit de `main` que se seleccione al lanzarlo. El deploy pasa `--filter vue-enterprise-widgets` porque el repositorio tiene varios paquetes y Netlify necesita saber que se publica la raíz.
+- QA y Production se publican a mano con el workflow **Deploy widget release**, eligiendo el ambiente. Ese workflow usa el commit de `main` que se seleccione al lanzarlo. El deploy usa `--cwd dist/release` porque Netlify solo detecta los paquetes de los widgets y del contrato, no el `package.json` de la raíz. `--no-build` publica el artefacto ya construido.
 
 ## Lo que falta en GitHub y Netlify
 

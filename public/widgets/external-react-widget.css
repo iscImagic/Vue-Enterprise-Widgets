@@ -1,0 +1,52 @@
+.contact-widget {
+  box-sizing: border-box;
+  color: #1f2937;
+  background-color: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  max-width: 420px;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+}
+.contact-widget h2 {
+  margin-top: 0;
+}
+.contact-widget p {
+  margin-bottom: 16px;
+}
+.contact-widget form {
+  gap: 10px;
+  display: grid;
+}
+.contact-widget input,
+.contact-widget textarea,
+.contact-widget button {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  padding: 10px;
+}
+.contact-widget input,
+.contact-widget textarea {
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+}
+.contact-widget textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+.contact-widget button {
+  color: #fff;
+  cursor: pointer;
+  background-color: red;
+  border: none;
+  border-radius: 6px;
+}
+.contact-widget button:hover {
+  background-color: #1d4ed8;
+}
+.contact-widget [role='status'] {
+  color: #15803d;
+  margin-top: 16px;
+}
+/*$vite$:1*/

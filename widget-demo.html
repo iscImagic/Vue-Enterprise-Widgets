@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CMS Widget Platform - Demo automática</title>
+    <style>
+      button {
+        background: red;
+        color: white;
+        font-size: 24px;
+      }
+
+      input {
+        border: 3px solid red;
+      }
+    </style>
+
+    <style>
+      body {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 24px;
+        font-family: Arial, sans-serif;
+      }
+
+      .widgets-container {
+        display: grid;
+        gap: 24px;
+        margin-top: 24px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Demo de widgets externos</h1>
+
+    <div>
+      <button id="unmount-calculators">Desmontar calculadoras</button>
+
+      <button id="mount-calculators">Volver a montar calculadoras</button>
+    </div>
+    <main class="widgets-container">
+      <section>
+        <h2>Calculadora 1</h2>
+        <div
+          id="calculator-1"
+          data-widget="calculator"
+          data-widget-config='{"initialValue":10}'
+        ></div>
+      </section>
+
+      <section>
+        <h2>Calculadora 2</h2>
+        <div
+          id="calculator-2"
+          data-widget="calculator"
+          data-widget-config='{"initialValue":100}'
+        ></div>
+      </section>
+
+      <section>
+        <div data-widget="contact-form"></div>
+      </section>
+      <section>
+        <div data-widget="external-contact-widget"></div>
+      </section>
+      <section>
+        <div data-widget="external-react-widget"></div>
+      </section>
+      <section>
+        <h2>Vanilla JS External Widget</h2>
+
+        <div data-widget="vanilla-external-widget" data-widget-config='{"initialValue":5}'></div>
+      </section>
+    </main>
+
+    <script type="module">
+      import { registerWidgets } from './src/runtime/register-widgets.ts'
+      import { autoMountWidgets } from './src/runtime/widget-auto-mount.ts'
+      import { mountWidget } from './src/runtime/widget-runtime.ts'
+      import { resolveWidgetResourceUrl } from './src/runtime/widget-resource-url.ts'
+
+      await registerWidgets('/demo/manifest.json', {
+        allowedExternalOrigins: [
+          'https://cdn.example.com',
+          'https://widgets.company.com',
+          'http://127.0.0.1:4174',
+        ],
+      })
+      console.log(
+        'Authorized CDN:',
+        resolveWidgetResourceUrl('https://cdn.example.com/widgets/test.js', [
+          'https://cdn.example.com',
+        ]),
+      )
+      try {
+        resolveWidgetResourceUrl('https://untrusted.example.com/widgets/test.js', [
+          'https://cdn.example.com',
+        ])
+      } catch (error) {
+        console.log('Unauthorized CDN correctly rejected:', error)
+      }
+      const cleanups = await autoMountWidgets()
+
+      const calculator1 = document.querySelector('#calculator-1')
+      const calculator2 = document.querySelector('#calculator-2')
+
+      let calculatorCleanups = cleanups.slice(0, 2)
+      let calculatorsMounted = true
+
+      document.querySelector('#unmount-calculators').addEventListener('click', () => {
+        if (!calculatorsMounted) return
+
+        calculatorCleanups.forEach((cleanup) => cleanup())
+        calculatorCleanups = []
+        calculatorsMounted = false
+      })
+
+      document.querySelector('#mount-calculators').addEventListener('click', async () => {
+        if (calculatorsMounted) return
+
+        try {
+          const cleanup1 = await mountWidget('calculator', calculator1, {
+            config: { initialValue: 10 },
+          })
+
+          const cleanup2 = await mountWidget('calculator', calculator2, {
+            config: { initialValue: 100 },
+          })
+
+          calculatorCleanups = [cleanup1, cleanup2]
+          calculatorsMounted = true
+        } catch (error) {
+          console.error('Error mounting calculators:', error)
+        }
+      })
+
+      window.addEventListener(
+        'pagehide',
+        () => {
+          cleanups.forEach((cleanup) => cleanup())
+
+          if (!calculatorsMounted) return
+
+          calculatorCleanups.forEach((cleanup) => cleanup())
+        },
+        { once: true },
+      )
+    </script>
+  </body>
+</html>

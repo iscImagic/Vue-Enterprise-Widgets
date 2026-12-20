@@ -210,10 +210,11 @@ The manifest is the integration point between independently built widgets and th
 
 Each internal widget owns its version in `src/widgets/<widget>/package.json`. The platform version in the root `package.json` stays independent.
 
-`npm run build:widget` does two things:
+`npm run build:widget` does three things:
 
 1. Vite reads those package versions and writes each bundle to `public/widgets/<widget>/<version>/`.
-2. `npm run generate:manifest` copies the same version into both manifests and rewrites that widget's `entry` and `styles` paths. It fails if a referenced file is missing, or if the deployed manifest contains a URL that is not a same-origin path. Entries that exist only in `demo/manifest.json` stay there.
+2. Vite writes the CMS runtime to `public/runtime/cms-runtime.js`. That file exports `registerWidgets` and `autoMountWidgets`.
+3. `npm run generate:manifest` copies the same version into both manifests and rewrites that widget's `entry` and `styles` paths. It fails if a referenced file is missing, or if the deployed manifest contains a URL that is not a same-origin path. Entries that exist only in `demo/manifest.json` stay there.
 
 External widgets keep the version declared in their own project. Their manifest entries are maintained directly and are not overwritten by the generator.
 

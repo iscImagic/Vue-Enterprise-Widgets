@@ -7,5 +7,5 @@
   "categories": {
     "correctness": "error"
   },
-  "ignorePatterns": ["public/widgets/**"]
+  "ignorePatterns": ["public/widgets/**", "public/runtime/**"]
 }

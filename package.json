@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "run-p type-check \"build-only {@}\" --",
-    "build:widget": "jiti scripts/build-widgets.ts && npm run generate:manifest",
+    "build:widget": "jiti scripts/build-widgets.ts && jiti scripts/build-runtime.ts && npm run generate:manifest",
     "generate:manifest": "jiti scripts/generate-widget-manifest.ts",
     "publish:manifest": "jiti scripts/publish-widget-manifest.ts",
     "release:development": "npm run build:widget && npm run publish:manifest && npx --yes netlify-cli deploy --prod --no-build --cwd dist/release --dir . --site=$NETLIFY_SITE_ID",

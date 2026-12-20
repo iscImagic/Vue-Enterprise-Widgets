@@ -25,6 +25,24 @@ export default defineConfig(({ mode }) => {
 
   const activeWidget = requestedWidget ?? widgetNames[0]!
 
+  if (mode === 'runtime') {
+    return {
+      publicDir: false,
+      define: {
+        'process.env.NODE_ENV': JSON.stringify('production'),
+      },
+      build: {
+        outDir: 'public/runtime',
+        emptyOutDir: true,
+        lib: {
+          entry: fileURLToPath(new URL('./src/runtime/cms-runtime.ts', import.meta.url)),
+          formats: ['es'] as const,
+          fileName: () => 'cms-runtime.js',
+        },
+      },
+    }
+  }
+
   return {
     plugins: [vue(), vueDevTools(), tailwindcss()],
 

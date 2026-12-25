@@ -30,7 +30,7 @@ jobs:
         run: npm ci
 
       - name: Validate changesets
-        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/') && !(github.base_ref == 'develop' && github.head_ref == 'main')
         run: |
           git fetch origin ${{ github.base_ref }}
           npm exec changeset status -- --since origin/${{ github.base_ref }}

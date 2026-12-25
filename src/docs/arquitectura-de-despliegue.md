@@ -79,7 +79,7 @@ Haz estos pasos antes de pedir la implementación. Anota las tres URL: el códig
 ## Lo que ya hace el código
 
 - `.changeset/config.json` versiona los paquetes de `src/widgets` y `packages`. La versión de la aplicación, en el `package.json` de la raíz, no entra en ese release.
-- Un pull request hacia `develop` o `main` ejecuta `changeset status`. Si cambió un widget y no hay changeset, el workflow falla. El pull request de versión, en la rama `changeset-release/main`, no pasa por esa validación.
+- Un pull request hacia `develop` o `main` ejecuta `changeset status`. Si cambió un widget y no hay changeset, el workflow falla. El pull request de versión, en la rama `changeset-release/main`, no pasa por esa validación. El pull request de `main` hacia `develop` tampoco: ese PR solo alinea la versión ya publicada.
 - `npm run build:widget` también genera `public/runtime/cms-runtime.js`. Ese archivo exporta `registerWidgets` y `autoMountWidgets` para que el CMS no importe TypeScript.
 - `npm run publish:manifest` copia `public/widgets` a `dist/release/widgets`, copia el runtime a `dist/release/runtime` y reescribe el manifiesto con `NETLIFY_BASE_URL`. También escribe `_headers` para que otro origen pueda leer el runtime, el manifiesto y los widgets. No modifica `public/widgets/manifest.json`. En local lee esa variable desde `.env.release.local`.
 - El push a `main` publica Development cuando no quedan changesets. Un changeset vacío no abre el pull request de versión y tampoco publica.

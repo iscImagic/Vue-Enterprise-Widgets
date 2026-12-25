@@ -19,7 +19,7 @@ test('keeps widget styles isolated from global styles', async ({ page }) => {
   const calculator = page.locator('[data-widget="calculator"]').first()
   const reactWidget = page.locator('[data-widget="external-react-widget"]')
 
-  const calculatorButton = calculator.locator('button')
+  const calculatorButton = calculator.getByRole('button', { name: 'Sumar' })
   const reactButton = reactWidget.locator('button')
 
   await expect(calculatorButton).toBeVisible()
@@ -34,8 +34,8 @@ test('unmounts and remounts calculators while preserving styles', async ({ page 
   await page.goto('/widget-demo.html')
 
   const calculators = page.locator('[data-widget="calculator"]')
-  const firstCalculatorButton = calculators.nth(0).locator('button')
-  const secondCalculatorButton = calculators.nth(1).locator('button')
+  const firstCalculatorButton = calculators.nth(0).getByRole('button', { name: 'Sumar' })
+  const secondCalculatorButton = calculators.nth(1).getByRole('button', { name: 'Sumar' })
 
   // Verify initial state
   await expect(firstCalculatorButton).toBeVisible()
@@ -59,7 +59,7 @@ test('unmounts and remounts calculators while preserving styles', async ({ page 
 
 test('resets inherited text styles and places font faces on the document', async ({ page }) => {
   await page.goto('/widget-demo.html')
-  await expect(page.locator('#calculator-1').locator('button')).toBeVisible()
+  await expect(page.locator('#calculator-1').getByRole('button', { name: 'Sumar' })).toBeVisible()
 
   const result = await page.evaluate(async () => {
     document.body.style.color = 'rgb(255, 0, 0)'

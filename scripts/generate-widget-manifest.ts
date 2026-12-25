@@ -82,6 +82,31 @@ async function updateInternalWidgets(manifest: WidgetManifest) {
   }
 }
 
+function demoWidgetFromProduction(
+  productionWidget: WidgetManifestEntry,
+  demoManifest: WidgetManifest,
+): WidgetManifestEntry {
+  if (!internalWidgets.includes(productionWidget.name)) {
+    return productionWidget
+  }
+
+  const demoWidget =
+    demoManifest.widgets.find(
+      (widget) =>
+        widget.name === productionWidget.name && widget.version === productionWidget.version,
+    ) ?? demoManifest.widgets.find((widget) => widget.name === productionWidget.name)
+
+  if (!demoWidget) {
+    throw new Error(`Widget "${productionWidget.name}" not found in demo manifest.`)
+  }
+
+  return {
+    ...productionWidget,
+    entry: demoWidget.entry,
+    styles: demoWidget.styles,
+  }
+}
+
 async function generateWidgetManifest() {
   const productionManifest = await readManifest(productionManifestUrl)
 
@@ -99,7 +124,10 @@ async function generateWidgetManifest() {
 
   await writeManifest(demoManifestUrl, {
     version: productionManifest.version,
-    widgets: [...productionManifest.widgets, ...demoOnlyWidgets],
+    widgets: [
+      ...productionManifest.widgets.map((widget) => demoWidgetFromProduction(widget, demoManifest)),
+      ...demoOnlyWidgets,
+    ],
   })
 
   console.log('Widget manifests generated successfully.')

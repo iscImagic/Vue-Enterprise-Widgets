@@ -5,8 +5,8 @@
       "name": "calculator",
       "version": "1.1.0",
       "description": "Calculadora de suma",
-      "entry": "/widgets/calculator/1.1.0/calculator.js",
-      "styles": ["/widgets/calculator/1.1.0/calculator.css"],
+      "entry": "/src/widgets/calculator/entry.ts",
+      "styles": ["/src/widgets/calculator/calculator-widget.css?direct"],
       "compatibility": {
         "runtime": "^1.0.0"
       }
@@ -15,8 +15,10 @@
       "name": "contact-form",
       "version": "1.0.0",
       "description": "Formulario de contacto",
-      "entry": "/widgets/contact-form/1.0.0/contact-form.js",
-      "styles": ["/widgets/contact-form/1.0.0/contact-form.css"],
+      "entry": "/src/widgets/contact-form/entry.ts",
+      "styles": [
+        "/src/widgets/contact-form/ContactForm.vue?vue&type=style&index=0&scoped=true&direct"
+      ],
       "compatibility": {
         "runtime": "^1.0.0"
       }
@@ -45,8 +47,8 @@
       "name": "overlay-demo",
       "version": "1.0.0",
       "description": "Modal, popover y contenido teletransportado dentro del shadow",
-      "entry": "/widgets/overlay-demo/1.0.0/overlay-demo.js",
-      "styles": ["/widgets/overlay-demo/1.0.0/overlay-demo.css"],
+      "entry": "/src/widgets/overlay-demo/entry.ts",
+      "styles": ["/src/widgets/overlay-demo/overlay-demo.css?direct"],
       "compatibility": {
         "runtime": "^1.0.0"
       }

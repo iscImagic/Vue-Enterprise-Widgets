@@ -19,6 +19,12 @@ const result = ref<number | null>(null)
 function calculate(): void {
   result.value = firstNumber.value + secondNumber.value
 }
+
+function clear(): void {
+  firstNumber.value = 0
+  secondNumber.value = 0
+  result.value = null
+}
 </script>
 
 <template>
@@ -43,6 +49,7 @@ function calculate(): void {
       />
 
       <button class="calculator-widget__button" type="button" @click="calculate">Sumar</button>
+      <button class="calculator-widget__button" type="button" @click="clear">Limpiar</button>
     </div>
 
     <p v-if="result !== null" class="calculator-widget__result">Resultado: {{ result }}</p>

@@ -42,7 +42,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           WIDGET_RUN_ID: ${{ inputs.run_id }}
           WIDGET_ARTIFACT_DIR: ${{ runner.temp }}/widgets-build
-        run: jiti scripts/fetch-widget-artifact.ts
+        run: npm run fetch:widget-artifact
 
       - name: Checkout the artifact commit
         uses: actions/checkout@v4
@@ -61,7 +61,7 @@ jobs:
       - name: Install the selected widget build
         env:
           WIDGET_ARTIFACT_DIR: ${{ runner.temp }}/widgets-build
-        run: jiti scripts/install-widget-artifact.ts
+        run: npx jiti scripts/install-widget-artifact.ts
 
       - name: Write the environment manifest
         run: npm run publish:manifest

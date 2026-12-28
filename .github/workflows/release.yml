@@ -13,6 +13,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: read
 
     steps:
       - name: Checkout repository
@@ -33,7 +34,7 @@ jobs:
         uses: changesets/action@v1
         with:
           version: npm run version-packages
-          publish: npm run release:development
+          publish: jiti scripts/publish-development-from-ci.ts
           title: 'chore: version widget packages'
           commit: 'chore: version widget packages'
         env:

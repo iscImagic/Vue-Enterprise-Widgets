@@ -4,20 +4,27 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: Environment that receives the current main artifact
+        description: Environment that receives the selected main artifact
         required: true
         type: choice
         options:
           - qa
           - production
+      run_id:
+        description: GitHub Actions run id of the successful main CI build
+        required: true
+        type: string
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      actions: read
 
     steps:
-      - name: Checkout repository
+      - name: Checkout workflow scripts
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -29,8 +36,32 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build widgets
-        run: npm run build:widget
+      - name: Download the selected widget build
+        id: artifact
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WIDGET_RUN_ID: ${{ inputs.run_id }}
+          WIDGET_ARTIFACT_DIR: ${{ runner.temp }}/widgets-build
+        run: jiti scripts/fetch-widget-artifact.ts
+
+      - name: Checkout the artifact commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.artifact.outputs.sha }}
+
+      - name: Setup Node.js for the artifact commit
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies for the artifact commit
+        run: npm ci
+
+      - name: Install the selected widget build
+        env:
+          WIDGET_ARTIFACT_DIR: ${{ runner.temp }}/widgets-build
+        run: jiti scripts/install-widget-artifact.ts
 
       - name: Write the environment manifest
         run: npm run publish:manifest

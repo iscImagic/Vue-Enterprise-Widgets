@@ -34,7 +34,7 @@ jobs:
         uses: changesets/action@v1
         with:
           version: npm run version-packages
-          publish: jiti scripts/publish-development-from-ci.ts
+          publish: npm run publish:development
           title: 'chore: version widget packages'
           commit: 'chore: version widget packages'
         env:

@@ -4,6 +4,7 @@ import {
   publishedResourceUrl,
   readLocalReleaseEnv,
   RELEASE_CORS_HEADERS,
+  RELEASE_NETLIFY_TOML,
   resolveReleaseBaseUrl,
   type WidgetManifest,
 } from './publish-widget-manifest'
@@ -67,5 +68,10 @@ describe('publishWidgetManifest', () => {
 
   it('allows a CMS on another origin to read the published runtime and widgets', () => {
     expect(RELEASE_CORS_HEADERS).toContain('Access-Control-Allow-Origin: *')
+  })
+
+  it('serves versioned widget files from the blob edge function', () => {
+    expect(RELEASE_NETLIFY_TOML).toContain('path = "/widgets/*"')
+    expect(RELEASE_NETLIFY_TOML).toContain('function = "widget-blobs"')
   })
 })

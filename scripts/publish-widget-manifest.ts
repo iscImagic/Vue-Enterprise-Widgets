@@ -65,6 +65,60 @@ export const RELEASE_CORS_HEADERS = `/*
   Access-Control-Allow-Origin: *
 `
 
+export const RELEASE_NETLIFY_TOML = `[build]
+  publish = "."
+
+[[edge_functions]]
+  path = "/widgets/*"
+  function = "widget-blobs"
+`
+
+async function copyInstalledPackage(
+  packageName: string,
+  releaseRoot: string,
+  seen = new Set<string>(),
+) {
+  if (seen.has(packageName)) return
+  seen.add(packageName)
+
+  const source = resolve('node_modules', packageName)
+
+  try {
+    await access(source)
+  } catch {
+    return
+  }
+
+  await cp(source, resolve(releaseRoot, 'node_modules', packageName), {
+    recursive: true,
+    force: true,
+  })
+
+  const installedPackage = JSON.parse(await readFile(resolve(source, 'package.json'), 'utf-8')) as {
+    dependencies?: Record<string, string>
+  }
+
+  for (const dependency of Object.keys(installedPackage.dependencies ?? {})) {
+    await copyInstalledPackage(dependency, releaseRoot, seen)
+  }
+}
+
+export async function writeReleaseEdgeFunctions(releaseRoot: string) {
+  const edgeFunctions = resolve(releaseRoot, 'netlify/edge-functions')
+
+  await mkdir(edgeFunctions, { recursive: true })
+  await cp(
+    resolve('netlify/edge-functions/widget-blobs.ts'),
+    resolve(edgeFunctions, 'widget-blobs.ts'),
+  )
+  await writeFile(resolve(releaseRoot, 'netlify.toml'), RELEASE_NETLIFY_TOML)
+  await writeFile(
+    resolve(releaseRoot, 'package.json'),
+    `${JSON.stringify({ name: 'widget-release', private: true, type: 'module' }, null, 2)}\n`,
+  )
+  await copyInstalledPackage('@netlify/blobs', releaseRoot)
+}
+
 export function readLocalReleaseEnv(contents: string): string | undefined {
   for (const line of contents.split(/\r?\n/)) {
     const trimmed = line.trim()
@@ -122,6 +176,7 @@ async function writePublishedManifest() {
 
   await mkdir(runtimeDestination, { recursive: true })
   await cp(runtimeSource, runtimeDestination, { recursive: true, force: true })
+  await writeReleaseEdgeFunctions(releaseRoot)
   await writeFile(resolve(releaseRoot, '_headers'), RELEASE_CORS_HEADERS)
 
   console.log('Published widget manifest.')

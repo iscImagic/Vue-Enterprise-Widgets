@@ -16,6 +16,7 @@
     "publish:development": "jiti scripts/publish-development-from-ci.ts",
     "fetch:widget-artifact": "jiti scripts/fetch-widget-artifact.ts",
     "install:widget-artifact": "jiti scripts/install-widget-artifact.ts",
+    "upload:widget-blob": "jiti scripts/upload-widget-blob.ts",
     "release:development": "npm run build:widget && npm run publish:manifest && npx --yes netlify-cli deploy --prod --no-build --cwd dist/release --dir . --site=$NETLIFY_SITE_ID",
     "changeset": "changeset",
     "version-packages": "changeset version",
@@ -32,6 +33,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.15",
     "@tailwindcss/vite": "^4.3.3",
     "pinia": "^4.0.3",
     "semver": "^7.8.6",
